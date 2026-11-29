@@ -54,6 +54,7 @@ async function createUser(name: string, role: "CLUB" | "BUYER" | "ADMIN", withCl
 }
 
 async function cleanUp() {
+  await prisma.winner.deleteMany({ where: { itemName: { contains: PREFIX } } });
   const listings = await prisma.listing.findMany({ where: { club: { slug: { startsWith: PREFIX } } }, select: { id: true } });
   for (const { id } of listings) evictRoom(String(id));
   await prisma.bid.deleteMany({ where: { listing: { club: { slug: { startsWith: PREFIX } } } } });
@@ -218,11 +219,11 @@ describe("status transitions in the live auction", () => {
     expect(room.state.startTime).toBe(startsAt);
 
     const { io, events } = fakeIo();
-    tickAuctions(io, startsAt - 1, [String(id)]);
+    await tickAuctions(io, startsAt - 1, [String(id)]);
     expect(room.state.status).toBe("scheduled");
     expect(events).toEqual([]);
 
-    tickAuctions(io, startsAt, [String(id)]);
+    await tickAuctions(io, startsAt, [String(id)]);
     expect(room.state.status).toBe("active");
     expect(room.state.isActive).toBe(true);
     expect(events.map((e) => e.event)).toEqual(["auction_state", "auction_started"]);
@@ -236,7 +237,7 @@ describe("status transitions in the live auction", () => {
     expect(room.state.status).toBe("active");
 
     const { io, events } = fakeIo();
-    tickAuctions(io, endsAt, [String(id)]);
+    await tickAuctions(io, endsAt, [String(id)]);
 
     expect(room.state.status).toBe("completed");
     expect(room.state.isActive).toBe(false);
@@ -250,8 +251,8 @@ describe("status transitions in the live auction", () => {
     await getRoom(String(id));
 
     const { io, events } = fakeIo();
-    tickAuctions(io, endsAt, [String(id)]);
-    tickAuctions(io, endsAt + 5000, [String(id)]);
+    await tickAuctions(io, endsAt, [String(id)]);
+    await tickAuctions(io, endsAt + 5000, [String(id)]);
 
     expect(events.filter((e) => e.event === "auction_end")).toHaveLength(1);
   });
@@ -262,6 +263,75 @@ describe("status transitions in the live auction", () => {
 
     expect(room.state.isActive).toBe(false);
   });
+
+  it("completes an auction with no bids without a winner", async () => {
+    const endsAt = Date.now() + 10 * MINUTE;
+    const id = await makeListing({ endsAt: new Date(endsAt) });
+    await getRoom(String(id));
+
+    const { io, events } = fakeIo();
+    await tickAuctions(io, endsAt, [String(id)]);
+
+    const endEvent = events.find((e) => e.event === "auction_end");
+    expect(endEvent).toBeDefined();
+    // No bids: currentBid stays at startingPrice (100), no winner
+    expect(endEvent!.data).toEqual({ winner: null, winningBid: 100 });
+
+    const winners = await prisma.winner.findMany({ where: { itemName: { contains: PREFIX } } });
+    expect(winners).toHaveLength(0);
+  });
+
+  it("completes with the highest valid bid as the winner", async () => {
+    const endsAt = Date.now() + 10 * MINUTE;
+    const id = await makeListing({ endsAt: new Date(endsAt) });
+    await getRoom(String(id));
+
+    expect((await bid(id, 120)).status).toBe(201);
+    expect((await bid(id, 200)).status).toBe(201);
+
+    const { io, events } = fakeIo();
+    await tickAuctions(io, endsAt, [String(id)]);
+
+    const endEvent = events.find((e) => e.event === "auction_end");
+    expect(endEvent!.data.winner).toBe(`${PREFIX}-buyer`);
+    expect(endEvent!.data.winningBid).toBe(200);
+
+    const winner = await prisma.winner.findFirst({ where: { itemName: { contains: PREFIX } } });
+    expect(winner).not.toBeNull();
+    expect(Number(winner!.winningBid)).toBe(200);
+  });
+
+  it("does not create a duplicate winner row when ticked twice", async () => {
+    await prisma.winner.deleteMany({ where: { itemName: { contains: PREFIX } } });
+    const endsAt = Date.now() + 10 * MINUTE;
+    const id = await makeListing({ endsAt: new Date(endsAt) });
+    await getRoom(String(id));
+    await bid(id, 150);
+
+    const { io } = fakeIo();
+    await tickAuctions(io, endsAt, [String(id)]);
+    await tickAuctions(io, endsAt + 5000, [String(id)]);
+
+    const winners = await prisma.winner.findMany({ where: { itemName: { contains: PREFIX } } });
+    expect(winners).toHaveLength(1);
+  });
+
+  it("completes an auction that ended while the server was down (restart simulation)", async () => {
+  await prisma.winner.deleteMany({ where: { itemName: { contains: PREFIX } } });
+
+  const endsAt = Date.now() + 1000;
+  const id = await makeListing({ endsAt: new Date(endsAt) });
+  evictRoom(String(id)); 
+  await getRoom(String(id));
+  const room = (await getRoom(String(id)))!;
+  expect(room.state.status).toBe("active");   
+
+  const { io, events } = fakeIo();
+  await tickAuctions(io, endsAt, [String(id)]);
+
+  expect(events.some((e) => e.event === "auction_end")).toBe(true);
+  expect(room.state.status).toBe("completed");
+});
 });
 
 describe("bidding in each status", () => {
