@@ -322,13 +322,12 @@ async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
   const auction = room.state;
   auction.isActive = false;
 
-  //Announce the result immediately —> never blocked by Stripe or email.
+  //Announce the result immediately — never blocked by Stripe or email.
   io.to(roomName(auctionId)).emit("auction_end", {
     winner: auction.highestBidder,
     winningBid: auction.currentBid,
   });
 
-  //Then do the Stripe / winner / email work, awaited so tests see the Winner row.
   if (auction.highestBidder) {
     const winnerId = auction.highestBidder;
     const email = room.highestBidderEmail ?? undefined;
@@ -337,14 +336,23 @@ async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
     const endedAt = new Date();
 
     try {
-      const link = await createPaymentLink(itemName, winningBid, email);
       await saveWinner({
         itemName,
         socketId: winnerId,
         email,
         winningBid,
         endedAt,
-        stripeSessionId: link.id,
+        stripeSessionId: null,   
+      });
+    } catch (err) {
+      console.error("Could not save winner:", err);
+    }
+
+    try {
+      const link = await createPaymentLink(itemName, winningBid, email);
+      await prisma.winner.updateMany({
+        where: { itemName },
+        data: { stripeSessionId: link.id },
       });
       console.log("Payment link:", link.url);
       io.to(winnerId).emit("payment_link", link.url);
@@ -356,11 +364,9 @@ async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
           `<p>Congratulations! Your winning bid was ${winningBid} €.</p>
            <p><a href="${link.url}">Pay now</a></p>`,
         ).catch((err) => console.error("Could not send email:", err));
-      } else {
-        console.warn("Winner email unavailable; skipping auction email.");
       }
     } catch (err) {
-      console.error("Could not create payment link or save winner:", err);
+      console.error("Could not create payment link:", err);
     }
   } else {
     console.log(`Auction ${auctionId} ended with no bids.`);
