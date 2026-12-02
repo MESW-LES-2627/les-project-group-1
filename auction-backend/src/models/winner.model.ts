@@ -6,7 +6,7 @@ export interface WinnerInput {
   email?: string;
   winningBid: number;
   endedAt: Date;
-  stripeSessionId: string;
+  stripeSessionId: string | null;
 }
 
 export async function saveWinner(w: WinnerInput) {

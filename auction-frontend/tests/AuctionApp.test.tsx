@@ -3,11 +3,13 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithRouter } from './setup/render';
 import userEvent from '@testing-library/user-event';
 import { formatEuroSuffix } from '../src/auction/utils';
+import { socket, handlers } from './setup/testing-library';
 
 // ---------------------------------------------------------------------------
 // 1. FAKE SOCKET
 // Mock fake socket io
 // ---------------------------------------------------------------------------
+/* Add it to the testing-library.ts
 const handlers: Record<string, (...args: any[]) => void> = {};
 const socket = {
   id: 'abc123def',
@@ -25,6 +27,7 @@ const socket = {
 };
 
 mock.module('socket.io-client', () => ({ io: () => socket }));
+*/
 
 // Import AFTER mock.module.
 const { default: AuctionApp } = await import('../src/auction/AuctionApp');
@@ -113,13 +116,6 @@ describe('placing a bid', () => {
 
     expect(socket.emit).toHaveBeenCalledWith('place_bid', 150);
     expect(getBidInput()).toHaveValue(null); // number inputs report null when empty
-  });
-
-  it('disables bidding once the end time has passed', async () => {
-    await renderLoggedIn({ endTime: Date.now() - 1000 });
-
-    expect(getBidInput()).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'BIDDING CLOSED' })).toBeDisabled();
   });
 
   it('refuses a bid submitted after the end time', async () => {

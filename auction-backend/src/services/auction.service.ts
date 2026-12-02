@@ -5,6 +5,7 @@ import { saveWinner } from "../models/winner.model";
 import { findListingAuction } from "../models/listing.model";
 import { createBid, findBidsByListingId } from "../models/bid.model";
 import { auctionStatus, type AuctionStatus } from "./auctionStatus";
+import { prisma } from "../config/prisma";
 
 /**
  * Auction logic: one in-memory room per auction, bidding rules, and the timer
@@ -317,9 +318,15 @@ export function discardBid(room: AuctionRoom, bid: AuctionState["bids"][number])
   room.highestBidderEmail = null;
 }
 
-function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
+async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
   const auction = room.state;
   auction.isActive = false;
+
+  //Announce the result immediately — never blocked by Stripe or email.
+  io.to(roomName(auctionId)).emit("auction_end", {
+    winner: auction.highestBidder,
+    winningBid: auction.currentBid,
+  });
 
   if (auction.highestBidder) {
     const winnerId = auction.highestBidder;
@@ -328,51 +335,60 @@ function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
     const winningBid = auction.currentBid;
     const endedAt = new Date();
 
-    createPaymentLink(itemName, winningBid, email)
-      .then(async (link) => {
-        try {
-          await saveWinner({ itemName, socketId: winnerId, email, winningBid, endedAt, stripeSessionId: link.id });
-        } catch (err) {
-          console.error("Could not save winner:", err);
-        }
-        console.log("Payment link:", link.url);
-        io.to(winnerId).emit("payment_link", link.url);
+    try {
+      await saveWinner({
+        itemName,
+        socketId: winnerId,
+        email,
+        winningBid,
+        endedAt,
+        stripeSessionId: null,   
+      });
+    } catch (err) {
+      console.error("Could not save winner:", err);
+    }
 
-        if (email) {
-          await sendEmail(
-            email,
-            `You won the auction: ${itemName}`,
-            `<p>Congratulations! Your winning bid was ${winningBid} €.</p>
-             <p><a href="${link.url}">Pay now</a></p>`,
-          ).catch((err) => console.error("Could not send email:", err));
-        } else {
-          console.warn("Winner email unavailable; skipping auction email.");
-        }
-      })
-      .catch((err) => console.error("Could not create payment link:", err));
+    try {
+      const link = await createPaymentLink(itemName, winningBid, email);
+      await prisma.winner.updateMany({
+        where: { itemName },
+        data: { stripeSessionId: link.id },
+      });
+      console.log("Payment link:", link.url);
+      io.to(winnerId).emit("payment_link", link.url);
+
+      if (email) {
+        await sendEmail(
+          email,
+          `You won the auction: ${itemName}`,
+          `<p>Congratulations! Your winning bid was ${winningBid} €.</p>
+           <p><a href="${link.url}">Pay now</a></p>`,
+        ).catch((err) => console.error("Could not send email:", err));
+      }
+    } catch (err) {
+      console.error("Could not create payment link:", err);
+    }
   } else {
     console.log(`Auction ${auctionId} ended with no bids.`);
   }
-
-  // Announce the winner to everyone watching this auction
-  io.to(roomName(auctionId)).emit("auction_end", {
-    winner: auction.highestBidder,
-    winningBid: auction.currentBid,
-  });
 }
 
 /**
  * One pass over the open auctions: scheduled ones whose start date arrived become active, and active
  * ones whose end date arrived are completed (winner, payment link, email). Exported for the tests.
  */
-export function tickAuctions(io: Server, now = Date.now(), only?: string[]) {
+export async function tickAuctions(io: Server, now = Date.now(), only?: string[]) {
   for (const [auctionId, room] of rooms) {
     if (only && !only.includes(auctionId)) continue;
+
+    //A completed room is never ended again.
+    if (room.state.status === "completed") continue;
+
     const wasActive = room.state.isActive;
     const { previous, status } = syncRoom(room, now);
 
     if (wasActive && now >= room.state.endTime) {
-      endAuction(io, auctionId, room);
+      await endAuction(io, auctionId, room);
       io.to(roomName(auctionId)).emit("auction_state", room.state);
     } else if (previous === "scheduled" && status === "active") {
       io.to(roomName(auctionId)).emit("auction_state", room.state);
@@ -381,8 +397,27 @@ export function tickAuctions(io: Server, now = Date.now(), only?: string[]) {
   }
 }
 
-export function startAuctionTimer(io: Server) {
+/*export function startAuctionTimer(io: Server) {
   setInterval(() => tickAuctions(io), 1000);
+}*/
+let auctionTimer: ReturnType<typeof setInterval> | null = null;
+
+export function startAuctionTimer(io: Server) {
+  if (auctionTimer) return; // already running — don't start a second interval
+  auctionTimer = setInterval(async () => {
+    try {
+      const rows = await prisma.listing.findMany({
+        where: { status: "verified", cancelledAt: null, auctionEndsAt: { not: null } },
+        select: { id: true },
+      });
+      for (const row of rows) await getRoom(String(row.id));
+      await tickAuctions(io);
+    } catch (err) {
+      console.error("Auction timer tick failed:", err);
+    }
+  }, 1000);
+  auctionTimer.unref?.();
+  console.log("Auction timer started");
 }
 
 //Tracks the active promise queue per auction so bids on the same item run sequentially
