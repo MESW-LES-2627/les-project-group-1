@@ -84,6 +84,7 @@ export function registerAuctionSocket(io: Server) {
     socket.join(roomName(auctionId));
     // Personal room, so the winner can receive their payment link by username
     if (socket.data.username) socket.join(socket.data.username);
+    socket.join(socket.id);
 
     syncRoom(room);
     socket.emit("auction_state", room.state);

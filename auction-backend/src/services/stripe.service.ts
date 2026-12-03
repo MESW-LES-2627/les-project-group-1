@@ -1,7 +1,6 @@
 import Stripe from "stripe";
 import { env } from "../config/env";
 
-// Created on first use, so importing the app (for example in tests) does not
 // require STRIPE_SECRET_KEY to be set.
 let stripeClient: Stripe | null = null;
 

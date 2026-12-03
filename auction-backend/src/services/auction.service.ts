@@ -199,25 +199,6 @@ export function evictRoom(auctionId: string) {
   rooms.delete(auctionId);
 }
 
-/** Returns true if the bid was accepted. 
-export function placeBid(
-  room: AuctionRoom,
-  amount: number,
-  bidder: { name: string; email: string; country?: string },
-) {
-  const auction = room.state;
-  if (!auction.isActive || Date.now() >= auction.endTime) return false;
-  if (typeof amount !== "number" || !Number.isFinite(amount)) return false;
-  if (amount <= auction.currentBid) return false; // only higher bids
-
-  auction.currentBid = amount;
-  auction.highestBidder = bidder.name;
-  room.highestBidderEmail = bidder.email;
-  auction.bidCount += 1;
-  auction.bids.unshift({ bidder: bidder.name, country: bidder.country, amount, timestamp: Date.now() });
-  return true;
-}*/
-
 /** Validates auction status, timing, and bid amount rules, updating room state if accepted. */
 export function evaluateAndPlaceBid(
   room: AuctionRoom,
@@ -293,12 +274,12 @@ export function evaluateAndPlaceBid(
 
 /** Boolean wrapper kept for backwards compatibility with existing callers. */
 export function placeBid(
-    room: AuctionRoom,
-    amount: number,
-    bidder: { name: string; email: string; country?: string },
-  ): boolean {
-    return evaluateAndPlaceBid(room, amount, bidder).ok;
-  }
+  room: AuctionRoom,
+  amount: number,
+  bidder: { name: string; email: string; country?: string },
+): boolean {
+  return evaluateAndPlaceBid(room, amount, bidder).ok;
+}
 
 /** Persists an accepted bid for catalogue auctions. The demo auction has no listing row. */
 export async function persistBid(auctionId: string, bid: AuctionState["bids"][number]) {
@@ -323,7 +304,7 @@ async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
   const auction = room.state;
   auction.isActive = false;
 
-  //Announce the result immediately — never blocked by Stripe or email.
+  // Announce the result immediately — never blocked by Stripe or email.
   io.to(roomName(auctionId)).emit("auction_end", {
     winner: auction.highestBidder,
     winningBid: auction.currentBid,
@@ -376,7 +357,7 @@ export async function tickAuctions(io: Server, now = Date.now(), only?: string[]
   for (const [auctionId, room] of rooms) {
     if (only && !only.includes(auctionId)) continue;
 
-    //A completed room is never ended again.
+    // A completed room is never ended again.
     if (room.state.status === "completed") continue;
 
     const wasActive = room.state.isActive;
@@ -392,9 +373,6 @@ export async function tickAuctions(io: Server, now = Date.now(), only?: string[]
   }
 }
 
-/*export function startAuctionTimer(io: Server) {
-  setInterval(() => tickAuctions(io), 1000);
-}*/
 let auctionTimer: ReturnType<typeof setInterval> | null = null;
 
 export function startAuctionTimer(io: Server) {
@@ -416,20 +394,20 @@ export function startAuctionTimer(io: Server) {
   console.log("Auction timer started");
 }
 
-//Tracks the active promise queue per auction so bids on the same item run sequentially
+// Tracks the active promise queue per auction so bids on the same item run sequentially
 const roomLocks = new Map<string, Promise<unknown>>();
 
 export async function withAuctionLock<T>(auctionId: string, fn: () => Promise<T>): Promise<T> {
-  //Get the tail of the current queue for this auction
+  // Get the tail of the current queue for this auction
   const previous = roomLocks.get(auctionId) ?? Promise.resolve();
   let release!: () => void;
-  //Create a gate for the current operation that will unblock the next caller when done
+  // Create a gate for the current operation that will unblock the next caller when done
   const current = new Promise<void>((resolve) => {
     release = resolve;
   });
   const queued = previous.then(() => current);
   roomLocks.set(auctionId, queued);
-  //Wait for all earlier operations on this auction to finish
+  // Wait for all earlier operations on this auction to finish
   await previous;
   try {
     return await fn();

@@ -100,6 +100,8 @@ export async function findListingAuction(id: number) {
       auctionEndsAt: true,
       cancelledAt: true,
       verifiedAt: true,
+      clubId: true,
+      charitableOrganizationId:true,
     },
   });
 
@@ -114,6 +116,8 @@ export async function findListingAuction(id: number) {
     startsAt: listing.auctionStartsAt ?? listing.verifiedAt,
     endsAt: new Date(listing.auctionEndsAt),
     cancelledAt: listing.cancelledAt,
+    clubId: listing.clubId,
+    charitableOrganizationId: listing.charitableOrganizationId,
   };
 }
 

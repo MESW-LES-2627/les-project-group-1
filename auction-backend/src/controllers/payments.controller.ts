@@ -5,8 +5,9 @@ import { getStripe } from "../services/stripe.service";
 import { sendEmail } from "../services/email.service";
 import { clearSession, findWinnerBySessionId, markPaid } from "../models/winner.model";
 import { canPay, expireOverduePayments, WINNER_PAID } from "../services/paymentDeadline";
+import { createOrderFromSession } from "../models/order.model";
 
-/** Paid checkout: mark the order paid and email a confirmation (once). */
+/** Paid checkout: mark the order paid, create the order record, and email a confirmation (once). */
 async function handlePaid(session: Stripe.Checkout.Session) {
   const winner = await findWinnerBySessionId(session.id);
 
@@ -29,6 +30,12 @@ async function handlePaid(session: Stripe.Checkout.Session) {
   const firstTime = await markPaid(session.id);
   if (!firstTime) return;
 
+  try {
+    await createOrderFromSession(session);
+  } catch (err) {
+    console.error("Could not create order:", err);
+  }
+
   console.log(`Payment received for session ${session.id}`);
   const email = session.customer_details?.email;
   if (email) {
@@ -40,7 +47,7 @@ async function handlePaid(session: Stripe.Checkout.Session) {
   }
 }
 
-/** Stripe webhook: marks winners as paid, and frees failed or expired checkouts. */
+/** Stripe webhook: marks winners as paid, creates orders, and frees failed or expired checkouts. */
 export async function stripeWebhook(req: Request, res: Response) {
   let event: Stripe.Event;
   try {

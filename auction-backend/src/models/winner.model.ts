@@ -36,21 +36,17 @@ export async function saveWinner(w: WinnerInput) {
     paymentDeadline: paymentDeadlineFor(w.endedAt),
     listingId: w.listingId ?? null,
   };
-  // Real auctions always add a row: another auction with the same item name must not erase this order.
-  if (!w.replacePrevious) return prisma.winner.create({ data });
 
-  const [, winner] = await prisma.$transaction([
-    prisma.winner.deleteMany({ where: { itemName: w.itemName } }),
-    prisma.winner.create({ data }),
-  ]);
-  return winner;
-}
+  if (w.replacePrevious) {
+    // Demo resets reuse the same item, so keep only its latest winner.
+    const [, created] = await prisma.$transaction([
+      prisma.winner.deleteMany({ where: { itemName: w.itemName } }),
+      prisma.winner.create({ data }),
+    ]);
+    return created;
+  }
 
-export async function findWinnerBySessionId(sessionId: string) {
-  return prisma.winner.findUnique({
-    where: { stripeSessionId: sessionId },
-    select: { id: true, status: true, paymentDeadline: true, listingId: true, email: true, itemName: true },
-  });
+  return prisma.winner.create({ data });
 }
 
 /**
@@ -197,4 +193,11 @@ export async function findLatestWinners(listingIds: number[]) {
     });
   }
   return latest;
+}
+
+/** Finds a winner row by its active Stripe checkout session ID. */
+export async function findWinnerBySessionId(sessionId: string) {
+  return prisma.winner.findUnique({
+    where: { stripeSessionId: sessionId },
+  });
 }
