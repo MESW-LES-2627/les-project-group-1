@@ -136,7 +136,7 @@ stripe listen --events checkout.session.completed,checkout.session.expired,check
 
 1. Open `http://localhost:5173`, enter the email of your Resend account and click Continue.
 2. Place a bid and wait for the auction to end (120 seconds).
-3. The winner receives the "You won the auction" email and a "Go to checkout" link appears on the page. A new row is created in the `winners` table with `status = pending_payment`. The item also shows up under "Won auctions" in the winner's profile, with a Checkout button.
+3. The winner receives the "You won the auction" email and a "Go to checkout" link appears on the page. A new row is created in the `winners` table with `status = pending_payment`. The item also shows up under "Awaiting payment" in the winner's profile, with a Checkout button (once paid, it moves to "My jerseys").
 4. On the checkout page (`/checkout/:id`), confirm or edit the shipping details (a saved address can be picked) and click Pay. You are taken to Stripe Checkout.
 5. Pay with the Stripe test card `4242 4242 4242 4242`, any future expiry date and any CVC. If you cancel on Stripe, you return to the checkout page with a message and can try again; nothing is charged.
 6. The webhook marks the row as `paid`, the success page (`/checkout/:id/success`) confirms it, and the winner receives the "Payment received" email.

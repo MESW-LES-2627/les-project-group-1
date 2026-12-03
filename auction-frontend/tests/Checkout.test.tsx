@@ -63,7 +63,7 @@ function renderInRouter(ui: React.ReactNode) {
 }
 
 describe('WonItems', () => {
-  it('links pending items to their checkout page and marks paid ones', async () => {
+  it('lists only the items still to pay, each linking to its checkout page', async () => {
     routes['GET /api/users/me/won-items'] = {
       status: 200,
       body: { wonItems: [pendingItem, { ...pendingItem, id: 8, itemName: 'Old Boots', status: 'paid' }] },
@@ -72,14 +72,18 @@ describe('WonItems', () => {
 
     expect(await screen.findByText('Signed Jersey')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'CHECKOUT' })).toHaveAttribute('href', '/checkout/7');
-    expect(screen.getByText('Paid')).toBeInTheDocument();
+    expect(screen.queryByText('Old Boots')).toBeNull(); // paid items are under "My jerseys"
     expect(screen.getByLabelText('Awaiting payment')).toHaveTextContent('1');
   });
 
-  it('shows an empty message when nothing was won', async () => {
-    routes['GET /api/users/me/won-items'] = { status: 200, body: { wonItems: [] } };
+  it('shows an empty message when everything is paid', async () => {
+    routes['GET /api/users/me/won-items'] = {
+      status: 200,
+      body: { wonItems: [{ ...pendingItem, status: 'paid' }] },
+    };
     renderInRouter(<WonItems token="abc" />);
-    expect(await screen.findByText("You haven't won any auctions yet.")).toBeInTheDocument();
+    expect(await screen.findByText('You have nothing to pay right now.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Awaiting payment')).toHaveTextContent('0');
   });
 });
 
