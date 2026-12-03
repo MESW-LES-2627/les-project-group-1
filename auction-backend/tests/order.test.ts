@@ -10,10 +10,12 @@ process.env.FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 
 const { httpServer } = await import('../src/app');
 const { prisma } = await import('../src/config/prisma');
+const { env } = await import('../src/config/env');
 
 const PREFIX = 'test-order-persistence';
 const SESSION_ID = 'cs_test_order_persistence_001';
 const PAYMENT_INTENT_ID = 'pi_test_order_persistence_001';
+const WEBHOOK_SECRET = 'whsec_test_orders_ci';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -25,6 +27,7 @@ let clubId = 0;
 let categoryId = 0;
 let listingId = 0;
 let winnerId = 0;
+let previousWebhookSecret = '';
 
 async function cleanUp() {
   await prisma.order.deleteMany({ where: { stripeSessionId: { startsWith: 'cs_test_order_persistence' } } });
@@ -46,7 +49,7 @@ async function buildSignedWebhookRequest(sessionPayload: Record<string, unknown>
 
   const signature = await stripe.webhooks.generateTestHeaderStringAsync({
     payload: rawBody,
-    secret: process.env.STRIPE_WEBHOOK_SECRET!,
+    secret: WEBHOOK_SECRET,
   });
 
   return { rawBody, signature };
@@ -60,6 +63,9 @@ beforeAll(async () => {
     });
   }
   baseUrl = `http://127.0.0.1:${(httpServer.address() as AddressInfo).port}`;
+
+  previousWebhookSecret = env.stripeWebhookSecret;
+  env.stripeWebhookSecret = WEBHOOK_SECRET;
 
   await cleanUp();
 
@@ -146,6 +152,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  env.stripeWebhookSecret = previousWebhookSecret;
   await cleanUp();
   await new Promise<void>((resolve) => httpServer.close(() => resolve()));
 });
