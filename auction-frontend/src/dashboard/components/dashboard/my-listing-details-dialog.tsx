@@ -3,7 +3,7 @@ import { ExternalLink } from "lucide-react"
 import { assetUrl } from "@/lib/assets"
 import { useMyListing } from "@/dashboard/hooks/use-my-listings"
 import { getClubErrorMessage } from "@/dashboard/lib/club-errors"
-import type { MyListing } from "@/dashboard/lib/club-api"
+import { PAYMENT_STATUS_LABELS, type MyListing } from "@/dashboard/lib/club-api"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -60,6 +60,19 @@ export function MyListingDetailsDialog({ listing, onOpenChange }: Props) {
                       : "No bids yet"}
                 </Item>
                 <Item label="Bids">{details.data ? details.data.bidCount : "—"}</Item>
+                {shown.auctionStatus === "completed" && details.data && (
+                  <>
+                    <Item label="Winner">{details.data.winner ? details.data.winner.username : "No winner (no bids)"}</Item>
+                    {details.data.winner && (
+                      <>
+                        <Item label="Winning bid">{euro.format(details.data.winner.amount)}</Item>
+                        <Item label="Payment">
+                          {PAYMENT_STATUS_LABELS[details.data.winner.status] ?? details.data.winner.status}
+                        </Item>
+                      </>
+                    )}
+                  </>
+                )}
                 <Item label="Starts">{shown.auctionStartsAt ? dateTime(shown.auctionStartsAt) : "When verified"}</Item>
                 <Item label="Ends">{dateTime(shown.auctionEndsAt)}</Item>
                 {shown.cancelledAt && <Item label="Cancelled">{dateTime(shown.cancelledAt)}</Item>}

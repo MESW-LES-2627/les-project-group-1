@@ -56,7 +56,18 @@ export function WonItems({ token }: { token: string }) {
             const expired = deadline !== null && deadline <= now;
             return (
               <li key={item.id} className="flex flex-col rounded-[22px] border-2 border-ink-strong p-5">
-                <p className="text-xl font-black text-ink-strong uppercase">{item.itemName}</p>
+                {/* The title opens the auction, so the winner knows exactly what they are paying for. */}
+                {item.listingId ? (
+                  <Link
+                    to={`/auction/${item.listingId}`}
+                    title="View auction"
+                    className="text-xl font-black text-ink-strong uppercase underline-offset-4 hover:underline"
+                  >
+                    {item.itemName}
+                  </Link>
+                ) : (
+                  <p className="text-xl font-black text-ink-strong uppercase">{item.itemName}</p>
+                )}
                 <p className="mt-2 text-lg font-semibold">{formatEuro(item.amount)}</p>
                 {deadline !== null && (
                   <p

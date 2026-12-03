@@ -7,6 +7,7 @@ import { detectImageType, removeUploadedFiles, saveImage, saveImages } from "../
 import { AUCTION_SETTING_FIELDS, auctionStatus, clubCanCancel, clubEditMode } from "../services/auctionStatus";
 import { NON_PAYMENT_CANCELLATION } from "../services/paymentDeadline";
 import { refreshRoom } from "../services/auction.service";
+import { findLatestWinners } from "../models/winner.model";
 import {
   auctionDatesInOrder,
   missingForSubmission,
@@ -215,8 +216,9 @@ export async function getMyListing(req: Request, res: Response) {
 
     const listing = await Listings.findOwn(id, req.user!.clubId!);
     if (!listing) return res.status(404).json({ error: "not_found" });
-    // The details page also shows how the auction is going
-    return res.json({ ...present(listing), ...(await Listings.bidSummary(id)) });
+    // The details page also shows how the auction is going and who won it
+    const winner = (await findLatestWinners([id])).get(id) ?? null;
+    return res.json({ ...present(listing), ...(await Listings.bidSummary(id)), winner });
   } catch (error) {
     return writeError(res, error, "Get my listing");
   }

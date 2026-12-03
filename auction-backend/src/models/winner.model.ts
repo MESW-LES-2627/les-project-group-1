@@ -1,5 +1,5 @@
 import { prisma } from "../config/prisma";
-import { paymentDeadlineFor } from "../services/paymentDeadline";
+import { WINNER_CANCELLED, paymentDeadlineFor } from "../services/paymentDeadline";
 
 export const PENDING_PAYMENT = "pending_payment";
 export const PAID = "paid";
@@ -77,6 +77,7 @@ const wonItemSelect = {
   endedAt: true,
   paymentDeadline: true,
   paidAt: true,
+  listingId: true,
   shippingFullName: true,
   shippingStreet: true,
   shippingCity: true,
@@ -158,6 +159,40 @@ export async function clearSession(sessionId: string) {
     where: { stripeSessionId: sessionId, status: { not: PAID } },
     data: { stripeSessionId: null },
   });
+}
+
+/** What the club and the admin see about who won an auction. */
+export interface AuctionWinner {
+  username: string;
+  amount: number;
+  status: string;
+  endedAt: Date;
+}
+
+/**
+ * The latest winner of each listing, by listing id. A listing relisted after a non-payment
+ * cancellation can have had more than one winner. Cancelled sales are ignored, so the winner of an
+ * earlier auction never shows up on the new one.
+ */
+export async function findLatestWinners(listingIds: number[]) {
+  const latest = new Map<number, AuctionWinner>();
+  if (listingIds.length === 0) return latest;
+
+  const rows = await prisma.winner.findMany({
+    where: { listingId: { in: listingIds }, status: { not: WINNER_CANCELLED } },
+    orderBy: [{ endedAt: "desc" }, { id: "desc" }],
+    select: { listingId: true, socketId: true, winningBid: true, status: true, endedAt: true },
+  });
+  for (const row of rows) {
+    if (row.listingId === null || latest.has(row.listingId)) continue;
+    latest.set(row.listingId, {
+      username: row.socketId,
+      amount: row.winningBid.toNumber(),
+      status: row.status,
+      endedAt: row.endedAt,
+    });
+  }
+  return latest;
 }
 
 /** Finds a winner row by its active Stripe checkout session ID. */

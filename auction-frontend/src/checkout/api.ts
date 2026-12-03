@@ -19,6 +19,7 @@ export type WonItem = {
   /** When the 48-hour payment window closes, or null for older orders without a deadline. */
   paymentDeadline: string | null;
   paidAt: string | null;
+  listingId: number | null;
   shipping: (Omit<ShippingDetails, 'state'> & { state: string | null }) | null;
 };
 

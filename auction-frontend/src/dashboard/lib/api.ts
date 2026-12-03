@@ -1,5 +1,5 @@
 import { http } from "@/lib/http"
-import type { AuctionStatus } from "./club-api"
+import type { AuctionStatus, AuctionWinner } from "./club-api"
 
 export const USER_ROLES = ["ADMIN", "BUYER", "CLUB"] as const
 export type UserRole = (typeof USER_ROLES)[number]
@@ -222,6 +222,7 @@ export interface AdminListing {
   auctionStatus: AuctionStatus | null
   /** An admin can cancel any auction that is scheduled or active. */
   canCancel: boolean
+  winner?: AuctionWinner | null
   createdAt: string
   verifiedAt: string | null
 }
