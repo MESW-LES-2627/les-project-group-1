@@ -18,6 +18,7 @@ export function toWonItem(row: Omit<WonItemRow, "stripeSessionId">) {
     endedAt: row.endedAt,
     paymentDeadline: row.paymentDeadline,
     paidAt: row.paidAt,
+    listingId: row.listingId,
     shipping: row.shippingFullName
       ? {
           fullName: row.shippingFullName,

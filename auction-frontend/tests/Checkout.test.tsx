@@ -76,6 +76,22 @@ describe('WonItems', () => {
     expect(screen.getByLabelText('Awaiting payment')).toHaveTextContent('1');
   });
 
+  it('links the item title to its auction page', async () => {
+    routes['GET /api/users/me/won-items'] = { status: 200, body: { wonItems: [{ ...pendingItem, listingId: 4 }] } };
+    renderInRouter(<WonItems token="abc" />);
+
+    const title = await screen.findByRole('link', { name: 'Signed Jersey' });
+    expect(title).toHaveAttribute('href', '/auction/4');
+  });
+
+  it('shows the title as plain text when the order has no auction', async () => {
+    routes['GET /api/users/me/won-items'] = { status: 200, body: { wonItems: [{ ...pendingItem, listingId: null }] } };
+    renderInRouter(<WonItems token="abc" />);
+
+    expect(await screen.findByText('Signed Jersey')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Signed Jersey' })).toBeNull();
+  });
+
   it('shows how long the winner has left to pay', async () => {
     const deadline = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
     routes['GET /api/users/me/won-items'] = {

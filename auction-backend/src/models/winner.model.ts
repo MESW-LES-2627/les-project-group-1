@@ -81,6 +81,7 @@ const wonItemSelect = {
   endedAt: true,
   paymentDeadline: true,
   paidAt: true,
+  listingId: true,
   shippingFullName: true,
   shippingStreet: true,
   shippingCity: true,
