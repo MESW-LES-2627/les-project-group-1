@@ -44,7 +44,9 @@ model Winner {
   winningBid      Decimal   @map("winning_bid") @db.Decimal(10, 2)
   status          String    @default("pending_payment")
   stripeSessionId String?   @unique @map("stripe_session_id")
+  listingId       Int?      @map("listing_id")
   endedAt         DateTime  @default(now()) @map("ended_at") @db.Timestamptz(6)
+  paymentDeadline DateTime? @map("payment_deadline") @db.Timestamptz(6)
   paidAt          DateTime? @map("paid_at") @db.Timestamptz(6)
 
   // Shipping details confirmed at checkout (a copy, so later address edits don't change past orders).
@@ -54,7 +56,9 @@ model Winner {
   shippingState      String? @map("shipping_state")
   shippingPostalCode String? @map("shipping_postal_code")
   shippingCountry    String? @map("shipping_country")
+  listing         Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
 
+  @@index([status, paymentDeadline])
   @@map("winners")
 }
 
@@ -106,6 +110,7 @@ model Listing {
   auctionStartsAt          DateTime?               @map("auction_starts_at") @db.Timestamptz(6)
   auctionEndsAt            DateTime?               @map("auction_ends_at") @db.Timestamptz(6)
   cancelledAt              DateTime?               @map("cancelled_at") @db.Timestamptz(6)
+  cancellationReason       String?                 @map("cancellation_reason")
   donationPercentage       Int?                    @map("donation_percentage")
   createdAt                DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   verifiedAt               DateTime?               @map("verified_at") @db.Timestamptz(6)
@@ -113,6 +118,7 @@ model Listing {
   category                 Category                @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   charitableOrganization   CharitableOrganization? @relation(fields: [charitableOrganizationId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   bids                     Bid[]
+  winners                  Winner[]
   
   @@map("listings")
 }

@@ -5,6 +5,7 @@ import * as CharitableOrganization from "../models/charitableOrganization.model"
 import { EDITABLE_STATUSES_CLUB } from "../models/listing.model";
 import { detectImageType, removeUploadedFiles, saveImage, saveImages } from "../utils/imageFiles.ts";
 import { AUCTION_SETTING_FIELDS, auctionStatus, clubCanCancel, clubEditMode } from "../services/auctionStatus";
+import { NON_PAYMENT_CANCELLATION } from "../services/paymentDeadline";
 import { refreshRoom } from "../services/auction.service";
 import {
   auctionDatesInOrder,
@@ -138,12 +139,13 @@ type PresentableListing = {
   auctionStartsAt: Date | null;
   auctionEndsAt: Date | null;
   cancelledAt: Date | null;
+  cancellationReason: string | null;
 };
 
 /**
  * Prisma returns prices as Decimal; the API returns plain numbers. Also adds the auction status
  * (null while the listing isn't verified and not cancelled, because its auction hasn't been approved)
- * and whether the club may still cancel it.
+ * and whether the club may still cancel or relist it.
  */
 export function present<T extends PresentableListing>(row: T) {
   const status =
@@ -156,6 +158,7 @@ export function present<T extends PresentableListing>(row: T) {
     auctionStatus: status,
     canCancel: clubCanCancel(row),
     editMode: clubEditMode(row),
+    canRelist: Boolean(row.cancelledAt && row.cancellationReason === NON_PAYMENT_CANCELLATION),
   };
 }
 
@@ -172,7 +175,7 @@ async function charityIsSelectable(id: number | null | undefined) {
   return Boolean(await CharitableOrganization.findVerifiedById(id));
 }
 
-/** GET /api/clubs/me/listings?status=&page=&limit= */
+/** GET /api/clubs/me/listings?status=&cancellationReason=&page=&limit= */
 export async function listMyListings(req: Request, res: Response) {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
@@ -185,7 +188,19 @@ export async function listMyListings(req: Request, res: Response) {
       status = req.query.status;
     }
 
-    const { items, total } = await Listings.listOwn(req.user!.clubId!, { status, skip: (page - 1) * limit, take: limit });
+    let cancellationReason: string | undefined;
+    if (req.query.cancellationReason !== undefined) {
+      if (req.query.cancellationReason !== NON_PAYMENT_CANCELLATION)
+        return res.status(400).json({ error: "invalid_cancellation_reason" });
+      cancellationReason = NON_PAYMENT_CANCELLATION;
+    }
+
+    const { items, total } = await Listings.listOwn(req.user!.clubId!, {
+      status,
+      cancellationReason,
+      skip: (page - 1) * limit,
+      take: limit,
+    });
     return res.json({ items: items.map(present), page, limit, total });
   } catch (error) {
     return writeError(res, error, "List my listings");
@@ -425,6 +440,31 @@ export async function cancelMyListing(req: Request, res: Response) {
     return res.json(present(listing));
   } catch (error) {
     return writeError(res, error, "Cancel listing");
+  }
+}
+
+/**
+ * POST /api/clubs/me/listings/:id/relist
+ * Puts an item whose sale was cancelled for non-payment back on the market. It becomes a draft with
+ * no auction dates and no bids; the club then sets a new auction and submits it for verification.
+ */
+export async function relistMyListing(req: Request, res: Response) {
+  try {
+    const id = parseId(req);
+    if (!id) return res.status(400).json({ error: "invalid_id" });
+
+    const existing = await Listings.findOwn(id, req.user!.clubId!);
+    if (!existing) return res.status(404).json({ error: "not_found" });
+    if (!existing.cancelledAt || existing.cancellationReason !== NON_PAYMENT_CANCELLATION)
+      return res.status(409).json({ error: "not_cancelled_for_non_payment" });
+
+    const listing = await Listings.relistOwn(id, req.user!.clubId!);
+    if (!listing) return res.status(409).json({ error: "not_cancelled_for_non_payment" });
+
+    await refreshRoom(req.app.get("io"), id);
+    return res.json(present(listing));
+  } catch (error) {
+    return writeError(res, error, "Relist listing");
   }
 }
 

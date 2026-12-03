@@ -3,6 +3,7 @@ import { prisma } from "../config/prisma";
 import * as User from "../models/user.model";
 import * as Winner from "../models/winner.model";
 import { createCheckoutSession, expireCheckoutSession, getStripe } from "../services/stripe.service";
+import { canPay, expireOverduePayments } from "../services/paymentDeadline";
 import { validateShipping } from "../utils/shippingValidation";
 
 type WonItemRow = NonNullable<Awaited<ReturnType<typeof Winner.findWonItem>>>;
@@ -15,6 +16,7 @@ export function toWonItem(row: Omit<WonItemRow, "stripeSessionId">) {
     amount: row.winningBid.toNumber(),
     status: row.status,
     endedAt: row.endedAt,
+    paymentDeadline: row.paymentDeadline,
     paidAt: row.paidAt,
     shipping: row.shippingFullName
       ? {
@@ -74,6 +76,12 @@ export async function startCheckout(req: Request, res: Response) {
     const { user, item } = found;
 
     if (item.status === Winner.PAID) return res.status(409).json({ error: "already_paid" });
+
+    // The winner has 48 hours after the auction ends. Once that window is over the sale is cancelled.
+    if (!canPay(item)) {
+      await expireOverduePayments();
+      return res.status(410).json({ error: "payment_deadline_passed" });
+    }
 
     const shipping = validateShipping(req.body);
     if (!shipping.ok) return res.status(400).json({ error: shipping.error });

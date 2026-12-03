@@ -1,4 +1,5 @@
 import { prisma } from "../config/prisma";
+import { paymentDeadlineFor } from "../services/paymentDeadline";
 
 export const PENDING_PAYMENT = "pending_payment";
 export const PAID = "paid";
@@ -11,6 +12,8 @@ export interface WinnerInput {
   endedAt: Date;
   /** Only for the demo auction, which reuses the same item: drop its previous winner first. */
   replacePrevious?: boolean;
+  /** The catalogue listing being sold. Null for the Sprint 0 demo auction. */
+  listingId?: number | null;
 }
 
 export interface ShippingDetails {
@@ -30,6 +33,8 @@ export async function saveWinner(w: WinnerInput) {
     email: w.email ?? null,
     winningBid: w.winningBid,
     endedAt: w.endedAt,
+    paymentDeadline: paymentDeadlineFor(w.endedAt),
+    listingId: w.listingId ?? null,
   };
   // Real auctions always add a row: another auction with the same item name must not erase this order.
   if (!w.replacePrevious) return prisma.winner.create({ data });
@@ -39,6 +44,13 @@ export async function saveWinner(w: WinnerInput) {
     prisma.winner.create({ data }),
   ]);
   return winner;
+}
+
+export async function findWinnerBySessionId(sessionId: string) {
+  return prisma.winner.findUnique({
+    where: { stripeSessionId: sessionId },
+    select: { id: true, status: true, paymentDeadline: true, listingId: true, email: true, itemName: true },
+  });
 }
 
 export async function findPaidByEmail(email: string) {
@@ -55,6 +67,7 @@ const wonItemSelect = {
   winningBid: true,
   status: true,
   endedAt: true,
+  paymentDeadline: true,
   paidAt: true,
   shippingFullName: true,
   shippingStreet: true,

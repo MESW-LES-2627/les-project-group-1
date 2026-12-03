@@ -63,6 +63,9 @@ export function MyListingDetailsDialog({ listing, onOpenChange }: Props) {
                 <Item label="Starts">{shown.auctionStartsAt ? dateTime(shown.auctionStartsAt) : "When verified"}</Item>
                 <Item label="Ends">{dateTime(shown.auctionEndsAt)}</Item>
                 {shown.cancelledAt && <Item label="Cancelled">{dateTime(shown.cancelledAt)}</Item>}
+                {shown.cancellationReason === "non_payment" && (
+                  <Item label="Cancellation reason">Winner did not pay within 48 hours</Item>
+                )}
                 <Item label="Charity">
                   {shown.charitableOrganization
                     ? `${shown.charitableOrganization.name}${

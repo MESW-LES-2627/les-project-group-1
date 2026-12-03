@@ -14,8 +14,10 @@ export type WonItem = {
   id: number;
   itemName: string;
   amount: number;
-  status: 'pending_payment' | 'paid';
+  status: 'pending_payment' | 'paid' | 'cancelled';
   endedAt: string;
+  /** When the 48-hour payment window closes, or null for older orders without a deadline. */
+  paymentDeadline: string | null;
   paidAt: string | null;
   shipping: (Omit<ShippingDetails, 'state'> & { state: string | null }) | null;
 };
