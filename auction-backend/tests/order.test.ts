@@ -1,24 +1,25 @@
-import { describe, it, expect, beforeAll, afterAll } from "bun:test";
-import Stripe from "stripe";
+import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
+import type { AddressInfo } from 'node:net';
+import Stripe from 'stripe';
 
 // Configure external integrations before importing the server.
-process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "sk_test_orders_ci";
-process.env.STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "whsec_test_orders_ci";
-process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || "re_test_orders_ci";
-process.env.FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
+process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || 'sk_test_orders_ci';
+process.env.STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || 'whsec_test_orders_ci';
+process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || 're_test_orders_ci';
+process.env.FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 
-const { httpServer } = await import("../src/app");
-const { prisma } = await import("../src/config/prisma");
+const { httpServer } = await import('../src/app');
+const { prisma } = await import('../src/config/prisma');
 
-const PREFIX = "test-order-persistence";
-const SESSION_ID = "cs_test_order_persistence_001";
-const PAYMENT_INTENT_ID = "pi_test_order_persistence_001";
+const PREFIX = 'test-order-persistence';
+const SESSION_ID = 'cs_test_order_persistence_001';
+const PAYMENT_INTENT_ID = 'pi_test_order_persistence_001';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
-let baseUrl = "";
-let buyerToken = "";
-let clubToken = "";
+let baseUrl = '';
+let buyerToken = '';
+let clubToken = '';
 let userId = 0;
 let clubId = 0;
 let categoryId = 0;
@@ -26,7 +27,7 @@ let listingId = 0;
 let winnerId = 0;
 
 async function cleanUp() {
-  await prisma.order.deleteMany({ where: { stripeSessionId: { startsWith: "cs_test_order_persistence" } } });
+  await prisma.order.deleteMany({ where: { stripeSessionId: { startsWith: 'cs_test_order_persistence' } } });
   await prisma.winner.deleteMany({ where: { itemName: { startsWith: PREFIX } } });
   await prisma.listing.deleteMany({ where: { title: { startsWith: PREFIX } } });
   await prisma.address.deleteMany({ where: { user: { email: { startsWith: PREFIX } } } });
@@ -38,8 +39,8 @@ async function cleanUp() {
 async function buildSignedWebhookRequest(sessionPayload: Record<string, unknown>) {
   const rawBody = JSON.stringify({
     id: `evt_test_${Date.now()}`,
-    object: "event",
-    type: "checkout.session.completed",
+    object: 'event',
+    type: 'checkout.session.completed',
     data: { object: sessionPayload },
   });
 
@@ -53,22 +54,23 @@ async function buildSignedWebhookRequest(sessionPayload: Record<string, unknown>
 
 beforeAll(async () => {
   if (!httpServer.listening) {
-    await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve, reject) => {
+      httpServer.once('error', reject);
+      httpServer.listen(0, '127.0.0.1', resolve);
+    });
   }
-  const address = httpServer.address();
-  const port = typeof address === "object" && address ? address.port : 3000;
-  baseUrl = `http://127.0.0.1:${port}`;
+  baseUrl = `http://127.0.0.1:${(httpServer.address() as AddressInfo).port}`;
 
   await cleanUp();
 
   const regBuyer = await fetch(`${baseUrl}/api/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       username: `${PREFIX}-buyer`,
       email: `${PREFIX}-buyer@feup.pt`,
-      password: "securepassword123",
-      country: "PT",
+      password: 'securepassword123',
+      country: 'PT',
     }),
   });
   const buyerData = (await regBuyer.json()) as any;
@@ -78,34 +80,34 @@ beforeAll(async () => {
   await prisma.address.create({
     data: {
       userId,
-      fullName: "Ana Buyer",
-      street: "Rua Dr. Roberto Frias",
-      city: "Porto",
-      state: "Porto",
-      postalCode: "4200-465",
-      country: "PT",
+      fullName: 'Ana Buyer',
+      street: 'Rua Dr. Roberto Frias',
+      city: 'Porto',
+      state: 'Porto',
+      postalCode: '4200-465',
+      country: 'PT',
       isDefault: true,
     },
   });
 
   const regClubUser = await fetch(`${baseUrl}/api/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       username: `${PREFIX}-club`,
       email: `${PREFIX}-club@feup.pt`,
-      password: "securepassword123",
-      country: "PT",
+      password: 'securepassword123',
+      country: 'PT',
     }),
   });
   clubToken = ((await regClubUser.json()) as any).token;
   const clubUser = await prisma.user.update({
     where: { email: `${PREFIX}-club@feup.pt` },
-    data: { role: "CLUB" },
+    data: { role: 'CLUB' },
   });
 
   const club = await prisma.club.create({
-    data: { userId: clubUser.id, slug: PREFIX, name: `${PREFIX} FC`, status: "approved" },
+    data: { userId: clubUser.id, slug: PREFIX, name: `${PREFIX} FC`, status: 'approved' },
   });
   clubId = club.id;
 
@@ -119,8 +121,8 @@ beforeAll(async () => {
       clubId,
       categoryId,
       title: `${PREFIX} Signed Jersey`,
-      description: "Match worn jersey for order persistence test",
-      status: "verified",
+      description: 'Match worn jersey for order persistence test',
+      status: 'verified',
       startingPrice: 100,
       verifiedAt: new Date(Date.now() - 120_000),
       auctionEndsAt: new Date(Date.now() - 60_000),
@@ -134,8 +136,10 @@ beforeAll(async () => {
       socketId: `${PREFIX}-buyer`,
       email: `${PREFIX}-buyer@feup.pt`,
       winningBid: 250,
-      status: "pending_payment",
+      status: 'pending_payment',
       stripeSessionId: SESSION_ID,
+      listingId,
+      paymentDeadline: new Date(Date.now() + 48 * 60 * 60 * 1000),
     },
   });
   winnerId = winner.id;
@@ -143,27 +147,27 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await cleanUp();
-  httpServer.close();
+  await new Promise<void>((resolve) => httpServer.close(() => resolve()));
 });
 
-describe("Order creation and persistence on Stripe webhook", () => {
-  it("rejects webhook requests with an invalid Stripe signature", async () => {
+describe('Order creation and persistence on Stripe webhook', () => {
+  it('rejects webhook requests with an invalid Stripe signature', async () => {
     const res = await fetch(`${baseUrl}/api/stripe/webhook`, {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
-        "stripe-signature": "t=12345,v1=invalid_signature",
+        'Content-Type': 'application/json',
+        'stripe-signature': 't=12345,v1=invalid_signature',
       },
-      body: JSON.stringify({ type: "checkout.session.completed" }),
+      body: JSON.stringify({ type: 'checkout.session.completed' }),
     });
     expect(res.status).toBe(400);
   });
 
-  it("creates and persists an order with item details, buyer info, shipping address, and Stripe IDs", async () => {
+  it('creates and persists an order with item details, buyer info, shipping address, and Stripe IDs', async () => {
     const { rawBody, signature } = await buildSignedWebhookRequest({
       id: SESSION_ID,
-      object: "checkout.session",
-      payment_status: "paid",
+      object: 'checkout.session',
+      payment_status: 'paid',
       payment_intent: PAYMENT_INTENT_ID,
       amount_total: 25000,
       customer_details: { email: `${PREFIX}-buyer@feup.pt` },
@@ -176,17 +180,17 @@ describe("Order creation and persistence on Stripe webhook", () => {
     });
 
     const res = await fetch(`${baseUrl}/api/stripe/webhook`, {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
-        "stripe-signature": signature,
+        'Content-Type': 'application/json',
+        'stripe-signature': signature,
       },
       body: rawBody,
     });
     expect(res.status).toBe(200);
 
     const updatedWinner = await prisma.winner.findUnique({ where: { id: winnerId } });
-    expect(updatedWinner?.status).toBe("paid");
+    expect(updatedWinner?.status).toBe('paid');
     expect(updatedWinner?.paidAt).not.toBeNull();
 
     const order = await prisma.order.findUnique({ where: { stripeSessionId: SESSION_ID } });
@@ -199,26 +203,26 @@ describe("Order creation and persistence on Stripe webhook", () => {
       itemName: `${PREFIX} Signed Jersey`,
       buyerEmail: `${PREFIX}-buyer@feup.pt`,
       buyerUsername: `${PREFIX}-buyer`,
-      paymentStatus: "paid",
+      paymentStatus: 'paid',
       stripeSessionId: SESSION_ID,
       stripePaymentIntentId: PAYMENT_INTENT_ID,
       shippingAddress: {
-        fullName: "Ana Buyer",
-        street: "Rua Dr. Roberto Frias",
-        city: "Porto",
-        state: "Porto",
-        postalCode: "4200-465",
-        country: "PT",
+        fullName: 'Ana Buyer',
+        street: 'Rua Dr. Roberto Frias',
+        city: 'Porto',
+        state: 'Porto',
+        postalCode: '4200-465',
+        country: 'PT',
       },
     });
     expect(Number(order!.amount)).toBe(250);
   });
 
-  it("does not create duplicate orders when the same Stripe event is delivered twice", async () => {
+  it('does not create duplicate orders when the same Stripe event is delivered twice', async () => {
     const { rawBody, signature } = await buildSignedWebhookRequest({
       id: SESSION_ID,
-      object: "checkout.session",
-      payment_status: "paid",
+      object: 'checkout.session',
+      payment_status: 'paid',
       payment_intent: PAYMENT_INTENT_ID,
       amount_total: 25000,
       customer_details: { email: `${PREFIX}-buyer@feup.pt` },
@@ -231,10 +235,10 @@ describe("Order creation and persistence on Stripe webhook", () => {
     });
 
     const res = await fetch(`${baseUrl}/api/stripe/webhook`, {
-      method: "POST",
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
-        "stripe-signature": signature,
+        'Content-Type': 'application/json',
+        'stripe-signature': signature,
       },
       body: rawBody,
     });
@@ -244,7 +248,7 @@ describe("Order creation and persistence on Stripe webhook", () => {
     expect(orders).toHaveLength(1);
   });
 
-  it("allows the buyer and the club to retrieve the persisted order via API", async () => {
+  it('allows the buyer and the club to retrieve the persisted order via API', async () => {
     const buyerRes = await fetch(`${baseUrl}/api/orders`, {
       headers: { Authorization: `Bearer ${buyerToken}` },
     });
