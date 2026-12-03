@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import * as User from "../models/user.model";
-import { findPaidByEmail } from "../models/winner.model";
+import { findPaidByEmail, findWonByEmail } from "../models/winner.model";
+import { toWonItem } from "./checkout.controller";
 import { validateAvatar, validateProfileInput } from "../utils/profileValidation";
 import { findActiveBidsByBidder } from "../models/bid.model";
 
@@ -59,6 +60,19 @@ export async function getMyPurchases(req: Request, res: Response) {
     return res.status(200).json({ purchases });
   } catch (error) {
     console.error("Get purchases error:", (error as Error).message);
+    return res.status(500).json({ error: "Internal server error." });
+  }
+}
+
+// Every auction the user won, so pending ones can be paid from the profile.
+export async function getMyWonItems(req: Request, res: Response) {
+  try {
+    const user = await User.findMe(req.user!.id);
+    if (!user) return res.status(404).json({ error: "not_found" });
+    const wonItems = (await findWonByEmail(user.email)).map(toWonItem);
+    return res.status(200).json({ wonItems });
+  } catch (error) {
+    console.error("Get won items error:", (error as Error).message);
     return res.status(500).json({ error: "Internal server error." });
   }
 }
