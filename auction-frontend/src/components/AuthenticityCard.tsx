@@ -11,7 +11,8 @@ import type { ListingDetail } from '@/catalogue/types';
  */
 
 interface AuthenticityCardProps {
-  listing: ListingDetail;
+  // Only the authenticity fields, so it can also be shown on a purchased order.
+  listing: Pick<ListingDetail, 'authenticityNotes' | 'evidenceImages' | 'certificateCode' | 'verifiedAt'>;
 }
 
 export function AuthenticityCard({ listing }: AuthenticityCardProps) {

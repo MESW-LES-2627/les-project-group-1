@@ -4,6 +4,7 @@ import { CataloguePage } from './catalogue/CataloguePage';
 import { ClubPage } from './catalogue/ClubPage';
 import { ItemPage } from './catalogue/ItemPage';
 import { ProfilePage } from './profile/ProfilePage';
+import { PurchasePage } from './profile/PurchasePage';
 import { CharitiesPage } from './charities/CharitiesPage';
 import { SportsPage } from './sports/SportsPage';
 import { AboutPage } from './about/AboutPage';
@@ -22,6 +23,7 @@ import DashboardRoutes from "@/dashboard/DashboardRoutes.tsx";
  * - /club/:slug       club page
  * - /listings/new     club creates a new auction
  * - /profile          account page of the logged in user
+ * - /purchases/:id    details of a purchased item, with its certificate of authenticity
  * - /checkout/:id     winner confirms shipping and pays (Stripe), then /checkout/:id/success
  * - /reset-password   link sent by email, opens the reset password form
  * - /demo             live auction prototype from Sprint 0
@@ -40,6 +42,7 @@ function App() {
         <Route path="/about" element={<AboutPage />} />
         <Route path="/support" element={<SupportPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/purchases/:id" element={<PurchasePage />} />
         <Route path="/checkout/:id" element={<CheckoutPage />} />
         <Route path="/checkout/:id/success" element={<CheckoutPage success />} />
         <Route path="/reset-password" element={<CataloguePage />} />
