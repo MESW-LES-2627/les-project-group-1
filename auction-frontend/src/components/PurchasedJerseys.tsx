@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { formatEuro } from '../auction/utils';
+import { Link } from 'react-router-dom';
+import { formatDay, formatEuro, orderStatusLabel } from '../auction/utils';
 import { fetchPurchases } from '../profile/api';
 import type { Purchase } from '../profile/api';
 
@@ -11,11 +12,6 @@ type State =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'ready'; purchases: Purchase[] };
-
-function formatDate(value: string | null): string {
-  if (!value) return '';
-  return new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
 
 export function PurchasedJerseys({ token }: PurchasedJerseysProps) {
   const [state, setState] = useState<State>(
@@ -42,7 +38,7 @@ export function PurchasedJerseys({ token }: PurchasedJerseysProps) {
   return (
     <section className="mt-12 border-t-4 border-ink-line pt-8">
       <div className="flex items-center gap-4">
-        <h2 className="text-2xl font-black text-ink-strong uppercase">My jerseys</h2>
+        <h2 className="text-2xl font-black text-ink-strong uppercase">My purchases</h2>
         <span
           aria-label="Jerseys bought"
           className="flex size-12 items-center justify-center rounded-full bg-ink-strong text-xl font-black text-white"
@@ -59,10 +55,43 @@ export function PurchasedJerseys({ token }: PurchasedJerseysProps) {
       {purchases.length > 0 && (
         <ul className="mt-6 grid grid-cols-3 gap-6 max-tablet:grid-cols-2 max-mobile:grid-cols-1">
           {purchases.map((purchase) => (
-            <li key={purchase.id} className="rounded-[22px] border-2 border-ink-strong p-5">
-              <p className="text-xl font-black text-ink-strong uppercase">{purchase.itemName}</p>
-              <p className="mt-2 text-lg font-semibold">{formatEuro(purchase.amount)}</p>
-              {purchase.paidAt && <p className="text-sm text-ink-soft">Paid on {formatDate(purchase.paidAt)}</p>}
+            <li
+              key={purchase.id}
+              className="flex flex-col justify-between rounded-[22px] border-2 border-ink-strong p-5"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    title={purchase.clubName ?? undefined}
+                    className="min-w-0 truncate text-xs font-bold tracking-wide text-ink-soft uppercase"
+                  >
+                    {purchase.clubName}
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-green-100 px-3 py-1 text-xs font-black text-green-800 uppercase">
+                    {orderStatusLabel(purchase.status)}
+                  </span>
+                </div>
+
+                {purchase.image && (
+                  <img
+                    src={purchase.image}
+                    alt={purchase.itemName}
+                    className="mt-3 h-36 w-full rounded-xl object-contain bg-surface p-2"
+                  />
+                )}
+
+                <p className="mt-3 text-xl font-black text-ink-strong uppercase">{purchase.itemName}</p>
+                <p className="mt-2 text-lg font-semibold">{formatEuro(purchase.amount)}</p>
+                {purchase.paidAt && <p className="text-sm text-ink-soft">Paid on {formatDay(purchase.paidAt)}</p>}
+              </div>
+
+              {/* Opens the order details, with the certificate of authenticity. */}
+              <Link
+                to={`/purchases/${purchase.id}`}
+                className="mt-5 inline-block rounded-2xl border-2 border-ink-strong px-4 py-2.5 text-center text-sm font-black text-ink-strong uppercase transition-colors hover:bg-ink-strong hover:text-white"
+              >
+                View details
+              </Link>
             </li>
           ))}
         </ul>

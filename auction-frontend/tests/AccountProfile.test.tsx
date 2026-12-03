@@ -122,10 +122,10 @@ describe('AccountProfile', () => {
     expect(await screen.findByText('Please enter a valid email address.')).toBeInTheDocument();
   });
 
-  it('shows the jerseys section', async () => {
+  it('shows the purchases section', async () => {
     renderProfile();
 
-    expect(await screen.findByRole('heading', { name: 'My jerseys' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My purchases' })).toBeInTheDocument();
   });
 
   it('disables saving until something changes', async () => {
