@@ -28,6 +28,7 @@ let categoryId = 0;
 let listingId = 0;
 let winnerId = 0;
 let previousWebhookSecret = '';
+let previousSecretKey = '';
 
 async function cleanUp() {
   await prisma.order.deleteMany({ where: { stripeSessionId: { startsWith: 'cs_test_order_persistence' } } });
@@ -66,6 +67,8 @@ beforeAll(async () => {
 
   previousWebhookSecret = env.stripeWebhookSecret;
   env.stripeWebhookSecret = WEBHOOK_SECRET;
+  previousSecretKey = env.stripeSecretKey;
+  env.stripeSecretKey = process.env.STRIPE_SECRET_KEY!;
 
   await cleanUp();
 
@@ -153,6 +156,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   env.stripeWebhookSecret = previousWebhookSecret;
+  env.stripeSecretKey = previousSecretKey;
   await cleanUp();
   await new Promise<void>((resolve) => httpServer.close(() => resolve()));
 });
