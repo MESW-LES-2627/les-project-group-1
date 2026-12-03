@@ -162,10 +162,24 @@ function toFormData(payload: ListingPayload) {
   return form
 }
 
+/** Who won an auction and how the payment is going. A sale cancelled for non-payment has no winner. */
+export interface AuctionWinner {
+  username: string
+  amount: number
+  status: string // pending_payment or paid
+  endedAt: string
+}
+
+export const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  pending_payment: "Awaiting payment",
+  paid: "Paid",
+}
+
 /** One listing with how its auction is going, for the details view. */
 export interface MyListingDetails extends MyListing {
   bidCount: number
   highestBid: number | null
+  winner?: AuctionWinner | null
 }
 
 export async function fetchMyListing(id: number): Promise<MyListingDetails> {

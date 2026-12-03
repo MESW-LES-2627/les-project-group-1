@@ -208,6 +208,47 @@ describe('MyListingDetailsDialog', () => {
     expect(screen.queryByRole('link', { name: /Open the auction page/ })).toBeNull();
     expect(screen.getByText('When verified')).toBeInTheDocument();
   });
+
+  it('shows who won, for how much and the payment status once the auction is completed', () => {
+    const shown = listing({ auctionStatus: 'completed', editMode: null, canCancel: false });
+    details = {
+      data: {
+        ...shown,
+        bidCount: 4,
+        highestBid: 200,
+        winner: { username: 'maria', amount: 200, status: 'pending_payment', endedAt: new Date(NOW).toISOString() },
+      },
+      isPending: false,
+      isError: false,
+    };
+
+    render(<MyListingDetailsDialog listing={shown} onOpenChange={mock()} />);
+
+    expect(screen.getByText('Winner')).toBeInTheDocument();
+    expect(screen.getByText('maria')).toBeInTheDocument();
+    expect(screen.getByText('Winning bid')).toBeInTheDocument();
+    expect(screen.getAllByText('€200.00')).toHaveLength(2); // highest bid and winning bid
+    expect(screen.getByText('Awaiting payment')).toBeInTheDocument();
+  });
+
+  it('says there is no winner when a completed auction had no bids', () => {
+    const shown = listing({ auctionStatus: 'completed', editMode: null, canCancel: false });
+    details = { data: { ...shown, bidCount: 0, highestBid: null, winner: null }, isPending: false, isError: false };
+
+    render(<MyListingDetailsDialog listing={shown} onOpenChange={mock()} />);
+
+    expect(screen.getByText('No winner (no bids)')).toBeInTheDocument();
+    expect(screen.queryByText('Winning bid')).toBeNull();
+  });
+
+  it('does not show a winner while the auction is still running', () => {
+    const shown = listing({ auctionStatus: 'active', editMode: null, canCancel: false });
+    details = { data: { ...shown, bidCount: 1, highestBid: 120, winner: null }, isPending: false, isError: false };
+
+    render(<MyListingDetailsDialog listing={shown} onOpenChange={mock()} />);
+
+    expect(screen.queryByText('Winner')).toBeNull();
+  });
 });
 
 describe('ListingFormDialog for a verified auction that has not opened', () => {

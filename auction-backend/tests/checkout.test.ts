@@ -148,6 +148,7 @@ describe("won items list", () => {
     const pending = data.wonItems.find((item: any) => item.itemName === "Pending Jersey");
     expect(pending.status).toBe("pending_payment");
     expect(pending.amount).toBe(42.5);
+    expect(pending).toHaveProperty("listingId", null);
   });
 });
 
