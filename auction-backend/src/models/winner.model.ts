@@ -53,12 +53,24 @@ export async function findWinnerBySessionId(sessionId: string) {
   });
 }
 
+/**
+ * Paid orders of this email (purchase history), newest first, each with the listing it came from.
+ * The winner row keeps the listing title, which is unique, so the listing is found by it.
+ */
 export async function findPaidByEmail(email: string) {
-  return prisma.winner.findMany({
+  const winners = await prisma.winner.findMany({
     where: { status: PAID, email: { equals: email, mode: "insensitive" } },
     orderBy: { paidAt: "desc" },
-    select: { id: true, itemName: true, winningBid: true, paidAt: true },
+    select: { id: true, itemName: true, winningBid: true, status: true, endedAt: true, paidAt: true },
   });
+  if (winners.length === 0) return [];
+
+  const listings = await prisma.listing.findMany({
+    where: { title: { in: winners.map((winner) => winner.itemName) } },
+    select: { id: true, title: true, images: true, club: { select: { name: true } } },
+  });
+  const byTitle = new Map(listings.map((listing) => [listing.title, listing]));
+  return winners.map((winner) => ({ ...winner, listing: byTitle.get(winner.itemName) ?? null }));
 }
 
 const wonItemSelect = {
@@ -92,6 +104,31 @@ export async function findWonItem(id: number, email: string) {
     where: { id, email: { equals: email, mode: "insensitive" } },
     select: { ...wonItemSelect, stripeSessionId: true },
   });
+}
+
+/** One paid order of this email, with its listing and certificate of authenticity (purchase details). */
+export async function findPaidItem(id: number, email: string) {
+  const winner = await prisma.winner.findFirst({
+    where: { id, status: PAID, email: { equals: email, mode: "insensitive" } },
+    select: wonItemSelect,
+  });
+  if (!winner) return null;
+
+  const listing = await prisma.listing.findUnique({
+    where: { title: winner.itemName },
+    select: {
+      id: true,
+      images: true,
+      season: true,
+      competition: true,
+      club: { select: { name: true } },
+      authenticityNotes: true,
+      evidenceImages: true,
+      certificateCode: true,
+      verifiedAt: true,
+    },
+  });
+  return { ...winner, listing };
 }
 
 /** Stores the confirmed shipping details and the Stripe session that will pay for the item. */
