@@ -47,6 +47,14 @@ model Winner {
   endedAt         DateTime  @default(now()) @map("ended_at") @db.Timestamptz(6)
   paidAt          DateTime? @map("paid_at") @db.Timestamptz(6)
 
+  // Shipping details confirmed at checkout (a copy, so later address edits don't change past orders).
+  shippingFullName   String? @map("shipping_full_name")
+  shippingStreet     String? @map("shipping_street")
+  shippingCity       String? @map("shipping_city")
+  shippingState      String? @map("shipping_state")
+  shippingPostalCode String? @map("shipping_postal_code")
+  shippingCountry    String? @map("shipping_country")
+
   @@map("winners")
 }
 

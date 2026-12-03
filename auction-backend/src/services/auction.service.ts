@@ -1,6 +1,6 @@
 import type { Server } from "socket.io";
 import { sendEmail } from "./email.service";
-import { createPaymentLink } from "./stripe.service";
+import { checkoutPageUrl } from "./stripe.service";
 import { saveWinner } from "../models/winner.model";
 import { findListingAuction } from "../models/listing.model";
 import { createBid, findBidsByListingId } from "../models/bid.model";
@@ -9,7 +9,7 @@ import { prisma } from "../config/prisma";
 
 /**
  * Auction logic: one in-memory room per auction, bidding rules, and the timer
- * that closes each auction, creates the payment link, saves the winner and emails them.
+ * that closes each auction, saves the winner and sends them the link to the checkout page.
  */
 
 const AUCTION_DURATION = 120_000; // 120 seconds
@@ -336,37 +336,27 @@ async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
     const endedAt = new Date();
 
     try {
-      await saveWinner({
+      const winner = await saveWinner({
         itemName,
         socketId: winnerId,
         email,
         winningBid,
         endedAt,
-        stripeSessionId: null,   
+        replacePrevious: auctionId === DEMO_ID,
       });
-    } catch (err) {
-      console.error("Could not save winner:", err);
-    }
-
-    try {
-      const link = await createPaymentLink(itemName, winningBid, email);
-      await prisma.winner.updateMany({
-        where: { itemName },
-        data: { stripeSessionId: link.id },
-      });
-      console.log("Payment link:", link.url);
-      io.to(winnerId).emit("payment_link", link.url);
+      const url = checkoutPageUrl(winner.id);
+      io.to(winnerId).emit("payment_link", url);
 
       if (email) {
         await sendEmail(
           email,
           `You won the auction: ${itemName}`,
           `<p>Congratulations! Your winning bid was ${winningBid} €.</p>
-           <p><a href="${link.url}">Pay now</a></p>`,
+           <p><a href="${url}">Go to checkout</a> to confirm your shipping details and pay.</p>`,
         ).catch((err) => console.error("Could not send email:", err));
       }
     } catch (err) {
-      console.error("Could not create payment link:", err);
+      console.error("Could not save winner:", err);
     }
   } else {
     console.log(`Auction ${auctionId} ended with no bids.`);
@@ -375,7 +365,7 @@ async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
 
 /**
  * One pass over the open auctions: scheduled ones whose start date arrived become active, and active
- * ones whose end date arrived are completed (winner, payment link, email). Exported for the tests.
+ * ones whose end date arrived are completed (winner, checkout link, email). Exported for the tests.
  */
 export async function tickAuctions(io: Server, now = Date.now(), only?: string[]) {
   for (const [auctionId, room] of rooms) {
