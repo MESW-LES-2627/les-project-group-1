@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatEuro } from '../auction/utils';
+import { formatDuration, formatEuro } from '../auction/utils';
+import { useNow } from '../catalogue/useNow';
 import { fetchWonItems, type WonItem } from '../checkout/api';
 
 type State =
@@ -11,6 +12,7 @@ type State =
 /** Won auctions still to pay, each linking to its checkout page. Paid ones are under "My jerseys". */
 export function WonItems({ token }: { token: string }) {
   const [state, setState] = useState<State>(token ? { status: 'loading' } : { status: 'ready', items: [] });
+  const now = useNow();
 
   useEffect(() => {
     if (!token) return;
@@ -27,7 +29,8 @@ export function WonItems({ token }: { token: string }) {
     };
   }, [token]);
 
-  const items = state.status === 'ready' ? state.items.filter((item) => item.status !== 'paid') : [];
+  // Only unpaid sales are awaiting payment; expired ones are shown as cancelled by the deadline.
+  const items = state.status === 'ready' ? state.items.filter((item) => item.status === 'pending_payment') : [];
 
   return (
     <section className="mt-12 border-t-4 border-ink-line pt-8">
@@ -48,18 +51,38 @@ export function WonItems({ token }: { token: string }) {
       )}
       {items.length > 0 && (
         <ul className="mt-6 grid grid-cols-3 gap-6 max-tablet:grid-cols-2 max-mobile:grid-cols-1">
-          {items.map((item) => (
-            <li key={item.id} className="flex flex-col rounded-[22px] border-2 border-ink-strong p-5">
-              <p className="text-xl font-black text-ink-strong uppercase">{item.itemName}</p>
-              <p className="mt-2 text-lg font-semibold">{formatEuro(item.amount)}</p>
-              <Link
-                to={`/checkout/${item.id}`}
-                className="mt-4 rounded-xl border-2 border-ink-strong bg-ink-strong px-4 py-2 text-center font-bold text-white hover:bg-ink-hover"
-              >
-                CHECKOUT
-              </Link>
-            </li>
-          ))}
+          {items.map((item) => {
+            const deadline = item.paymentDeadline ? new Date(item.paymentDeadline).getTime() : null;
+            const expired = deadline !== null && deadline <= now;
+            return (
+              <li key={item.id} className="flex flex-col rounded-[22px] border-2 border-ink-strong p-5">
+                <p className="text-xl font-black text-ink-strong uppercase">{item.itemName}</p>
+                <p className="mt-2 text-lg font-semibold">{formatEuro(item.amount)}</p>
+                {deadline !== null && (
+                  <p
+                    role="timer"
+                    aria-live="polite"
+                    className={expired ? 'mt-3 font-bold text-red-700' : 'mt-3 font-bold text-ink-strong'}
+                  >
+                    {expired ? 'Payment window expired' : `Pay within ${formatDuration(deadline - now)}`}
+                  </p>
+                )}
+                {!expired && (
+                  <Link
+                    to={`/checkout/${item.id}`}
+                    className="mt-4 rounded-xl border-2 border-ink-strong bg-ink-strong px-4 py-2 text-center font-bold text-white hover:bg-ink-hover"
+                  >
+                    CHECKOUT
+                  </Link>
+                )}
+                {expired && (
+                  <p className="mt-2 text-sm font-semibold text-ink-soft">
+                    The 48-hour payment window has passed. The item may be relisted by the club.
+                  </p>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

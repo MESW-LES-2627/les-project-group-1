@@ -76,6 +76,30 @@ describe('WonItems', () => {
     expect(screen.getByLabelText('Awaiting payment')).toHaveTextContent('1');
   });
 
+  it('shows how long the winner has left to pay', async () => {
+    const deadline = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+    routes['GET /api/users/me/won-items'] = {
+      status: 200,
+      body: { wonItems: [{ ...pendingItem, paymentDeadline: deadline }] },
+    };
+    renderInRouter(<WonItems token="abc" />);
+
+    const timer = await screen.findByRole('timer');
+    expect(timer).toHaveTextContent(/Pay within 1 hour|Pay within 2 hours/);
+    expect(screen.getByRole('link', { name: 'CHECKOUT' })).toBeInTheDocument();
+  });
+
+  it('marks the payment window as expired and stops offering checkout', async () => {
+    routes['GET /api/users/me/won-items'] = {
+      status: 200,
+      body: { wonItems: [{ ...pendingItem, paymentDeadline: new Date(Date.now() - 1000).toISOString() }] },
+    };
+    renderInRouter(<WonItems token="abc" />);
+
+    expect(await screen.findByText('Payment window expired')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'CHECKOUT' })).toBeNull();
+  });
+
   it('shows an empty message when everything is paid', async () => {
     routes['GET /api/users/me/won-items'] = {
       status: 200,

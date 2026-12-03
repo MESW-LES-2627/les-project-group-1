@@ -5,6 +5,7 @@ import { saveWinner } from "../models/winner.model";
 import { findListingAuction } from "../models/listing.model";
 import { createBid, findBidsByListingId } from "../models/bid.model";
 import { auctionStatus, type AuctionStatus } from "./auctionStatus";
+import { expireOverduePayments, paymentDeadlineFor } from "./paymentDeadline";
 import { prisma } from "../config/prisma";
 
 /**
@@ -334,6 +335,8 @@ async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
     const itemName = auction.itemName;
     const winningBid = auction.currentBid;
     const endedAt = new Date();
+    const paymentDeadline = paymentDeadlineFor(endedAt);
+    const listingId = auctionId !== DEMO_ID && /^\d+$/.test(auctionId) ? Number(auctionId) : null;
 
     try {
       const winner = await saveWinner({
@@ -343,6 +346,7 @@ async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
         winningBid,
         endedAt,
         replacePrevious: auctionId === DEMO_ID,
+        listingId,
       });
       const url = checkoutPageUrl(winner.id);
       io.to(winnerId).emit("payment_link", url);
@@ -352,7 +356,8 @@ async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
           email,
           `You won the auction: ${itemName}`,
           `<p>Congratulations! Your winning bid was ${winningBid} €.</p>
-           <p><a href="${url}">Go to checkout</a> to confirm your shipping details and pay.</p>`,
+           <p><a href="${url}">Go to checkout</a> to confirm your shipping details and pay.</p>
+           <p>You have 48 hours to pay: the deadline is ${paymentDeadline.toUTCString()}.</p>`,
         ).catch((err) => console.error("Could not send email:", err));
       }
     } catch (err) {
@@ -402,6 +407,7 @@ export function startAuctionTimer(io: Server) {
       });
       for (const row of rows) await getRoom(String(row.id));
       await tickAuctions(io);
+      await expireOverduePayments(io);
     } catch (err) {
       console.error("Auction timer tick failed:", err);
     }
