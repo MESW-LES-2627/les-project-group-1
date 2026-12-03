@@ -83,7 +83,7 @@ export function BidPanel({
         </p>
         {paymentUrl && (
           <p className={styles.winnerText}>
-            <a href={paymentUrl}>Pay now</a>
+            <a href={paymentUrl}>Go to checkout</a>
           </p>
         )}
       </Card>

@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table"
-import { Ban, Eye, Pencil, Send, Trash2 } from "lucide-react"
+import { Ban, Eye, Pencil, RotateCcw, Send, Trash2 } from "lucide-react"
 import { assetUrl } from "@/lib/assets"
 import type { MyListing } from "@/dashboard/lib/club-api"
 import { Button } from "@/dashboard/components/ui/button.tsx"
@@ -17,12 +17,22 @@ interface MyListingsTableProps {
   onDelete: (listing: MyListing) => void
   onSubmit: (listing: MyListing) => void
   onCancel: (listing: MyListing) => void
+  onRelist: (listing: MyListing) => void
   onView: (listing: MyListing) => void
 }
 
 const dateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—")
 
-export function MyListingsTable({ data, busyId, onEdit, onDelete, onSubmit, onCancel, onView }: MyListingsTableProps) {
+export function MyListingsTable({
+  data,
+  busyId,
+  onEdit,
+  onDelete,
+  onSubmit,
+  onCancel,
+  onRelist,
+  onView,
+}: MyListingsTableProps) {
   const columns = useMemo<ColumnDef<MyListing>[]>(
     () => [
       {
@@ -52,7 +62,14 @@ export function MyListingsTable({ data, busyId, onEdit, onDelete, onSubmit, onCa
       {
         id: "auction",
         header: "Auction",
-        cell: ({ row }) => <AuctionStatusBadge status={row.original.auctionStatus} />,
+        cell: ({ row }) => (
+          <div className="flex flex-col items-start gap-1">
+            <AuctionStatusBadge status={row.original.auctionStatus} />
+            {row.original.cancellationReason === "non_payment" && (
+              <span className="text-xs text-muted-foreground">Payment overdue</span>
+            )}
+          </div>
+        ),
       },
       {
         id: "charity",
@@ -100,6 +117,18 @@ export function MyListingsTable({ data, busyId, onEdit, onDelete, onSubmit, onCa
               <Button variant="ghost" size="icon" aria-label="View details" title="View details" onClick={() => onView(listing)}>
                 <Eye />
               </Button>
+              {listing.canRelist && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Relist item"
+                  title="Relist item"
+                  disabled={busyId === listing.id}
+                  onClick={() => onRelist(listing)}
+                >
+                  <RotateCcw />
+                </Button>
+              )}
               {listing.canCancel && (
                 <Button
                   variant="ghost"
@@ -150,7 +179,7 @@ export function MyListingsTable({ data, busyId, onEdit, onDelete, onSubmit, onCa
         },
       },
     ],
-    [busyId, onEdit, onDelete, onSubmit, onCancel, onView]
+    [busyId, onEdit, onDelete, onSubmit, onCancel, onRelist, onView]
   )
 
   const table = useReactTable({

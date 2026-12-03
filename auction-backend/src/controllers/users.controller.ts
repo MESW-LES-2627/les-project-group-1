@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
 import * as User from "../models/user.model";
-import { findPaidByEmail } from "../models/winner.model";
+import { findPaidByEmail, findPaidItem, findWonByEmail } from "../models/winner.model";
+import { toWonItem } from "./checkout.controller";
 import { validateAvatar, validateProfileInput } from "../utils/profileValidation";
 import { findActiveBidsByBidder } from "../models/bid.model";
-import { findOrdersByUser } from "../models/order.model";
 
 export async function getMe(req: Request, res: Response) {
   try {
@@ -47,21 +47,74 @@ export async function updateMe(req: Request, res: Response) {
 
 export async function getMyPurchases(req: Request, res: Response) {
   try {
-    const { items, total } = await findOrdersByUser(req.user!.id, 0, 50);
-    const purchases = items.map((o) => ({
-      id: o.id,
-      itemName: o.itemName,
-      amount: Number(o.amount),
-      currency: o.currency,
-      paymentStatus: o.paymentStatus,
-      paidAt: o.paidAt,
-      shippingAddress: o.shippingAddress,
-      stripeSessionId: o.stripeSessionId,
-      stripePaymentIntentId: o.stripePaymentIntentId,
+    const user = await User.findMe(req.user!.id);
+    if (!user) return res.status(404).json({ error: "not_found" });
+
+    const winners = await findPaidByEmail(user.email);
+    const purchases = winners.map((winner) => ({
+      id: winner.id,
+      itemName: winner.itemName,
+      amount: winner.winningBid.toNumber(),
+      status: winner.status,
+      endedAt: winner.endedAt,
+      paidAt: winner.paidAt,
+      listingId: winner.listing?.id ?? null,
+      image: winner.listing?.images[0] ?? null,
+      clubName: winner.listing?.club.name ?? null,
     }));
-    return res.status(200).json({ purchases, total });
+    return res.status(200).json({ purchases });
   } catch (error) {
     console.error("Get purchases error:", (error as Error).message);
+    return res.status(500).json({ error: "Internal server error." });
+  }
+}
+
+// One paid order, with its shipping details and the certificate of authenticity of the item.
+export async function getMyPurchase(req: Request, res: Response) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: "invalid_id" });
+
+    const user = await User.findMe(req.user!.id);
+    if (!user) return res.status(404).json({ error: "not_found" });
+
+    // Someone else's order looks the same as one that doesn't exist.
+    const found = await findPaidItem(id, user.email);
+    if (!found) return res.status(404).json({ error: "not_found" });
+
+    const { listing, ...item } = found;
+    const purchase = {
+      ...toWonItem(item),
+      listingId: listing?.id ?? null,
+      image: listing?.images[0] ?? null,
+      clubName: listing?.club.name ?? null,
+      season: listing?.season ?? null,
+      competition: listing?.competition ?? null,
+      authenticity: listing
+        ? {
+            authenticityNotes: listing.authenticityNotes,
+            evidenceImages: listing.evidenceImages,
+            certificateCode: listing.certificateCode,
+            verifiedAt: listing.verifiedAt,
+          }
+        : null,
+    };
+    return res.status(200).json({ purchase });
+  } catch (error) {
+    console.error("Get purchase error:", (error as Error).message);
+    return res.status(500).json({ error: "Internal server error." });
+  }
+}
+
+// Every auction the user won, so pending ones can be paid from the profile.
+export async function getMyWonItems(req: Request, res: Response) {
+  try {
+    const user = await User.findMe(req.user!.id);
+    if (!user) return res.status(404).json({ error: "not_found" });
+    const wonItems = (await findWonByEmail(user.email)).map(toWonItem);
+    return res.status(200).json({ wonItems });
+  } catch (error) {
+    console.error("Get won items error:", (error as Error).message);
     return res.status(500).json({ error: "Internal server error." });
   }
 }

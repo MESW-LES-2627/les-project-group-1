@@ -20,7 +20,32 @@ export type Purchase = {
   id: number;
   itemName: string;
   amount: number;
+  status: 'pending_payment' | 'paid';
+  endedAt: string;
   paidAt: string | null;
+  listingId: number | null;
+  image: string | null;
+  clubName: string | null;
+};
+
+// One order of the purchase history, with shipping details and the certificate of authenticity.
+export type PurchaseDetail = Purchase & {
+  season: string | null;
+  competition: string | null;
+  shipping: {
+    fullName: string;
+    street: string;
+    city: string;
+    state: string | null;
+    postalCode: string;
+    country: string;
+  } | null;
+  authenticity: {
+    authenticityNotes: string | null;
+    evidenceImages: string[];
+    certificateCode: string | null;
+    verifiedAt: string | null;
+  } | null;
 };
 
 export type ActiveBid = {
@@ -66,6 +91,11 @@ export async function saveProfile(token: string, input: ProfileInput): Promise<P
 export async function fetchPurchases(token: string): Promise<Purchase[]> {
   const data = await request('/api/users/me/purchases', token);
   return data.purchases as Purchase[];
+}
+
+export async function fetchPurchase(token: string, id: number): Promise<PurchaseDetail> {
+  const data = await request(`/api/users/me/purchases/${id}`, token);
+  return data.purchase as PurchaseDetail;
 }
 
 export async function fetchMe(token: string): Promise<MyProfile> {

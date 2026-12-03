@@ -10,6 +10,7 @@ import { ApiError, saveProfile } from '../profile/api';
 import type { ProfileUser } from '../profile/api';
 import { ShippingAddresses } from './ShippingAddresses';
 import { ActiveBids } from './ActiveBids';
+import { WonItems } from './WonItems';
 
 const errorMessages: Record<string, string> = {
   invalid_username: 'The username must have between 3 and 30 characters.',
@@ -176,6 +177,7 @@ export function AccountProfile({ token, username, email, country, onSaved }: Acc
         </section>
       </div>
       <ActiveBids token={token} />
+      <WonItems token={token} />
       <PurchasedJerseys token={token} />
       <ShippingAddresses token={token} />
     </main>

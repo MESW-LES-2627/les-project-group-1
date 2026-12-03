@@ -72,7 +72,14 @@ function listing(overrides: Record<string, unknown> = {}) {
 
 describe('MyListingsTable actions', () => {
   function renderTable(data: any[]) {
-    const handlers = { onEdit: mock(), onDelete: mock(), onSubmit: mock(), onCancel: mock(), onView: mock() };
+    const handlers = {
+      onEdit: mock(),
+      onDelete: mock(),
+      onSubmit: mock(),
+      onCancel: mock(),
+      onRelist: mock(),
+      onView: mock(),
+    };
     render(<MyListingsTable data={data} busyId={null} {...handlers} />);
     return handlers;
   }
@@ -138,6 +145,25 @@ describe('MyListingsTable actions', () => {
 
     expect(screen.getByRole('button', { name: 'Cancel auction' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete listing' })).toBeNull();
+  });
+
+  it('shows auctions cancelled for non-payment and lets the club relist them', async () => {
+    const user = userEvent.setup();
+    const unpaid = listing({
+      auctionStatus: 'cancelled',
+      cancelledAt: new Date(NOW - HOUR).toISOString(),
+      cancellationReason: 'non_payment',
+      canCancel: false,
+      canRelist: true,
+      editMode: null,
+    });
+    const { onRelist } = renderTable([unpaid]);
+
+    expect(screen.getByText('Payment overdue')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Relist item' }));
+
+    expect(onRelist).toHaveBeenCalledWith(unpaid);
+    expect(screen.queryByRole('button', { name: 'Cancel auction' })).toBeNull();
   });
 });
 

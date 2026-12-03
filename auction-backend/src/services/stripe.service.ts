@@ -12,18 +12,30 @@ export function getStripe(): Stripe {
   return stripeClient;
 }
 
-/** Creates a hosted Stripe Checkout session for the auction winner. */
-export async function createPaymentLink(
-  itemName: string,
-  amountEuros: number,
-  email?: string,
-  metadata?: Record<string, string>,
-) {
+/** Tests only: replace the Stripe client with a fake (null goes back to the real one). */
+export function setStripeClient(client: Stripe | null) {
+  stripeClient = client;
+}
+
+/** Link to our checkout page, where the winner confirms shipping before paying. */
+export function checkoutPageUrl(winnerId: number) {
+  return `${env.frontendUrl}/checkout/${winnerId}`;
+}
+
+interface CheckoutInput {
+  winnerId: number;
+  itemName: string;
+  amountEuros: number;
+  email?: string;
+}
+
+/** Creates a hosted Stripe Checkout session (test mode with a test key) for a won item. */
+export async function createCheckoutSession({ winnerId, itemName, amountEuros, email }: CheckoutInput) {
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     customer_email: email,
-    metadata,
-    payment_intent_data: { metadata },
+    client_reference_id: String(winnerId),
+    metadata: { winnerId: String(winnerId) },
     line_items: [
       {
         quantity: 1,
@@ -34,8 +46,17 @@ export async function createPaymentLink(
         },
       },
     ],
-    success_url: `${env.frontendUrl}/?paid=1`,
-    cancel_url: `${env.frontendUrl}/`,
+    success_url: `${env.frontendUrl}/checkout/${winnerId}/success`,
+    cancel_url: `${env.frontendUrl}/checkout/${winnerId}?cancelled=1`,
   });
   return { id: session.id, url: session.url! };
+}
+
+/** Expires an open session, so an old link can't charge the winner a second time. */
+export async function expireCheckoutSession(sessionId: string) {
+  try {
+    await getStripe().checkout.sessions.expire(sessionId);
+  } catch {
+    // Already completed or expired: nothing to do.
+  }
 }

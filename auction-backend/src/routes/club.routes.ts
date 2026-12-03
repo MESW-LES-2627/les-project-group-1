@@ -32,6 +32,7 @@ router.get("/me/listings/:id", ...clubListingsAuth, club.getMyListing);
 router.patch("/me/listings/:id", ...clubListingsAuth, listingUpload, club.updateMyListing);
 router.delete("/me/listings/:id", ...clubListingsAuth, club.deleteMyListing);
 router.post("/me/listings/:id/cancel", ...clubListingsAuth, club.cancelMyListing);
+router.post("/me/listings/:id/relist", ...clubListingsAuth, club.relistMyListing);
 
 // Public: GET /api/clubs/:slug (club + verified listings only)
 router.get("/profile/:slug", listings.getClub);
