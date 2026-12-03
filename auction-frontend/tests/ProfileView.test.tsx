@@ -81,4 +81,34 @@ describe('ProfileView', () => {
     const purchases = calls.find((call) => call.url.endsWith('/api/users/me/purchases'));
     expect((purchases!.init!.headers as Record<string, string>).Authorization).toBe('Bearer abc');
   });
+
+  function mockClub(status: string) {
+    globalThis.fetch = (async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(
+        JSON.stringify({ name: 'Test FC', description: '', logoUrl: null, slug: 'test-fc', status }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )) as typeof fetch;
+  }
+
+  it('gives an approved club a link to its dashboard', async () => {
+    mockClub('approved');
+    renderWithRouter(<ProfileView account={makeAccount({ role: 'CLUB' })} />);
+
+    expect(await screen.findByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/dashboard/listings');
+  });
+
+  it('does not offer the dashboard to a club that is still waiting for approval', async () => {
+    mockClub('pending');
+    renderWithRouter(<ProfileView account={makeAccount({ role: 'CLUB' })} />);
+
+    await screen.findByRole('heading', { name: /club management/i });
+    expect(screen.queryByRole('link', { name: /dashboard/i })).toBeNull();
+  });
+
+  it('does not offer the dashboard to buyers', async () => {
+    renderWithRouter(<ProfileView account={makeAccount()} />);
+
+    await screen.findByText("You haven't bought any jerseys yet.");
+    expect(screen.queryByRole('link', { name: /dashboard/i })).toBeNull();
+  });
 });

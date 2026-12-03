@@ -1,5 +1,6 @@
 import { assetUrl } from "@/lib/assets"
 import type { AdminListing } from "@/dashboard/lib/api"
+import { PAYMENT_STATUS_LABELS } from "@/dashboard/lib/club-api"
 import { ListingStatusBadge } from "@/dashboard/components/dashboard/listing-status-badge"
 import {
     Dialog,
@@ -86,6 +87,23 @@ export function AdminListingDetailsDialog({ listing, onClose }: Props) {
                                     : "—"
                             }
                         />
+                        {listing.auctionStatus === "completed" && (
+                            <>
+                                <Detail
+                                    label="Winner"
+                                    value={listing.winner ? listing.winner.username : "No winner (no bids)"}
+                                />
+                                {listing.winner && (
+                                    <>
+                                        <Detail label="Winning bid" value={euro.format(listing.winner.amount)} />
+                                        <Detail
+                                            label="Payment"
+                                            value={PAYMENT_STATUS_LABELS[listing.winner.status] ?? listing.winner.status}
+                                        />
+                                    </>
+                                )}
+                            </>
+                        )}
                     </section>
 
                     <section>
