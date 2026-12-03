@@ -3,8 +3,9 @@ import { env } from "../config/env";
 import { getStripe } from "../services/stripe.service";
 import { sendEmail } from "../services/email.service";
 import { markPaid } from "../models/winner.model";
+import { createOrderFromSession } from "../models/order.model";
 
-/** Stripe webhook: marks winners as paid and sends a confirmation email. */
+/** Stripe webhook: marks winners as paid, creates the order and sends a confirmation email. */
 export async function stripeWebhook(req: Request, res: Response) {
   let event;
   try {
@@ -22,6 +23,11 @@ export async function stripeWebhook(req: Request, res: Response) {
     const session = event.data.object;
     if (session.payment_status === "paid") {
       await markPaid(session.id);
+      try {
+        await createOrderFromSession(session);
+      } catch (err) {
+        console.error("Could not create order:", err);
+      }
       console.log(`Payment received for session ${session.id}`);
       const email = session.customer_details?.email;
       if (email) {

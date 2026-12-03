@@ -138,7 +138,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
       socket.off('connect', onConnect);
       socket.off('connect_error', onError);
       socket.off('payment_link');
-      socket.disconnect();
+      //socket.disconnect();
     };
   }, [email, username, token, auctionId, isLive]);
 

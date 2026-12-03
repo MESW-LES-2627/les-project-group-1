@@ -10,6 +10,7 @@ beforeAll(async () => {
   if (!httpServer.listening) {
     httpServer.listen(PORT);
   }
+  await prisma.order.deleteMany();
   await prisma.winner.deleteMany();
   await prisma.bid.deleteMany();
   await prisma.listing.deleteMany();

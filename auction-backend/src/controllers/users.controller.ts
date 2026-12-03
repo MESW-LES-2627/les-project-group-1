@@ -3,6 +3,7 @@ import * as User from "../models/user.model";
 import { findPaidByEmail } from "../models/winner.model";
 import { validateAvatar, validateProfileInput } from "../utils/profileValidation";
 import { findActiveBidsByBidder } from "../models/bid.model";
+import { findOrdersByUser } from "../models/order.model";
 
 export async function getMe(req: Request, res: Response) {
   try {
@@ -46,17 +47,19 @@ export async function updateMe(req: Request, res: Response) {
 
 export async function getMyPurchases(req: Request, res: Response) {
   try {
-    const user = await User.findMe(req.user!.id);
-    if (!user) return res.status(404).json({ error: "not_found" });
-
-    const winners = await findPaidByEmail(user.email);
-    const purchases = winners.map((winner) => ({
-      id: winner.id,
-      itemName: winner.itemName,
-      amount: winner.winningBid.toNumber(),
-      paidAt: winner.paidAt,
+    const { items, total } = await findOrdersByUser(req.user!.id, 0, 50);
+    const purchases = items.map((o) => ({
+      id: o.id,
+      itemName: o.itemName,
+      amount: Number(o.amount),
+      currency: o.currency,
+      paymentStatus: o.paymentStatus,
+      paidAt: o.paidAt,
+      shippingAddress: o.shippingAddress,
+      stripeSessionId: o.stripeSessionId,
+      stripePaymentIntentId: o.stripePaymentIntentId,
     }));
-    return res.status(200).json({ purchases });
+    return res.status(200).json({ purchases, total });
   } catch (error) {
     console.error("Get purchases error:", (error as Error).message);
     return res.status(500).json({ error: "Internal server error." });

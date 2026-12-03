@@ -27,6 +27,7 @@ function authed(token: string, method: string, body?: unknown) {
 }
 
 async function cleanUp() {
+  await prisma.order.deleteMany({ where: { buyerEmail: { in: EMAILS } } });
   await prisma.winner.deleteMany({ where: { email: { in: EMAILS } } });
   await prisma.user.deleteMany({ where: { email: { in: EMAILS } } });
 }
@@ -162,11 +163,45 @@ describe("purchased jerseys", () => {
   });
 
   it("lists only the paid purchases of the user", async () => {
-    await prisma.winner.createMany({
+    const firstUser = await prisma.user.findUniqueOrThrow({ where: { email: "profile1@test.pt" } });
+    const secondUser = await prisma.user.findUniqueOrThrow({ where: { email: "profile2@test.pt" } });
+
+    const paidWinner1 = await prisma.winner.create({
+      data: { itemName: "Velocity", socketId: "s1", email: "profile1@test.pt", winningBid: 56, status: "paid", paidAt: new Date() },
+    });
+    await prisma.winner.create({
+      data: { itemName: "Pending Shirt", socketId: "s2", email: "profile1@test.pt", winningBid: 70, status: "pending_payment" },
+    });
+    const paidWinner2 = await prisma.winner.create({
+      data: { itemName: "Other Shirt", socketId: "s3", email: "profile2@test.pt", winningBid: 80, status: "paid", paidAt: new Date() },
+    });
+
+    await prisma.order.createMany({
       data: [
-        { itemName: "Velocity", socketId: "s1", email: "profile1@test.pt", winningBid: 56, status: "paid", paidAt: new Date() },
-        { itemName: "Pending Shirt", socketId: "s2", email: "profile1@test.pt", winningBid: 70, status: "pending_payment" },
-        { itemName: "Other Shirt", socketId: "s3", email: "profile2@test.pt", winningBid: 80, status: "paid", paidAt: new Date() },
+        {
+          winnerId: paidWinner1.id,
+          userId: firstUser.id,
+          itemName: "Velocity",
+          buyerEmail: "profile1@test.pt",
+          buyerUsername: "profileuno",
+          shippingAddress: {},
+          amount: 56,
+          paymentStatus: "paid",
+          stripeSessionId: "cs_test_users_purchase_1",
+          paidAt: new Date(),
+        },
+        {
+          winnerId: paidWinner2.id,
+          userId: secondUser.id,
+          itemName: "Other Shirt",
+          buyerEmail: "profile2@test.pt",
+          buyerUsername: "profiletwo",
+          shippingAddress: {},
+          amount: 80,
+          paymentStatus: "paid",
+          stripeSessionId: "cs_test_users_purchase_2",
+          paidAt: new Date(),
+        },
       ],
     });
 
@@ -257,8 +292,23 @@ describe("email change", () => {
   });
 
   it("changes the email and moves the paid purchases with it", async () => {
-    await prisma.winner.create({
+    const firstUser = await prisma.user.findUniqueOrThrow({ where: { email: "profile1@test.pt" } });
+    const oldWinner = await prisma.winner.create({
       data: { itemName: "Old Shirt", socketId: "s9", email: "profile1@test.pt", winningBid: 40, status: "paid", paidAt: new Date() },
+    });
+    await prisma.order.create({
+      data: {
+        winnerId: oldWinner.id,
+        userId: firstUser.id,
+        itemName: "Old Shirt",
+        buyerEmail: "profile1@test.pt",
+        buyerUsername: "profileuno",
+        shippingAddress: {},
+        amount: 40,
+        paymentStatus: "paid",
+        stripeSessionId: "cs_test_users_old_shirt",
+        paidAt: new Date(),
+      },
     });
 
     const response = await put(firstToken, { username: "profileuno", country: "ES", email: "profile1new@test.pt" });

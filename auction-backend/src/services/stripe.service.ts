@@ -1,7 +1,6 @@
 import Stripe from "stripe";
 import { env } from "../config/env";
 
-// Created on first use, so importing the app (for example in tests) does not
 // require STRIPE_SECRET_KEY to be set.
 let stripeClient: Stripe | null = null;
 
@@ -14,10 +13,17 @@ export function getStripe(): Stripe {
 }
 
 /** Creates a hosted Stripe Checkout session for the auction winner. */
-export async function createPaymentLink(itemName: string, amountEuros: number, email?: string) {
+export async function createPaymentLink(
+  itemName: string,
+  amountEuros: number,
+  email?: string,
+  metadata?: Record<string, string>,
+) {
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     customer_email: email,
+    metadata,
+    payment_intent_data: { metadata },
     line_items: [
       {
         quantity: 1,

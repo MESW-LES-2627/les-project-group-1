@@ -11,7 +11,7 @@ export interface WinnerInput {
 
 export async function saveWinner(w: WinnerInput) {
   // Demo resets reuse the same item, so keep only its latest winner.
-  await prisma.$transaction([
+  const [, created] = await prisma.$transaction([
     prisma.winner.deleteMany({ where: { itemName: w.itemName } }),
     prisma.winner.create({
       data: {
@@ -24,6 +24,7 @@ export async function saveWinner(w: WinnerInput) {
       },
     }),
   ]);
+  return created;
 }
 
 export async function findPaidByEmail(email: string) {

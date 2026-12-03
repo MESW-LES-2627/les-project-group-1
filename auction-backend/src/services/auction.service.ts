@@ -335,34 +335,82 @@ async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
     const winningBid = auction.currentBid;
     const endedAt = new Date();
 
+    let winner: { id: number } | null = null;
     try {
-      await saveWinner({
+      winner = await saveWinner({
         itemName,
         socketId: winnerId,
         email,
         winningBid,
         endedAt,
-        stripeSessionId: null,   
+        stripeSessionId: null,
       });
     } catch (err) {
       console.error("Could not save winner:", err);
     }
 
+    if (!winner) {
+      console.error("Skipping payment link: winner was not saved.");
+      return;
+    }
+
+    let userId: number | null = null;
     try {
-      const link = await createPaymentLink(itemName, winningBid, email);
-      await prisma.winner.updateMany({
-        where: { itemName },
+      const user = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { username: winnerId },
+            ...(email ? [{ email }] : []),
+          ],
+        },
+        select: { id: true },
+      });
+      userId = user?.id ?? null;
+    } catch (err) {
+      console.error("Could not resolve user for winner:", err);
+    }
+
+    const listingId =
+      auctionId !== DEMO_ID && /^\d+$/.test(auctionId) ? Number(auctionId) : null;
+
+    let clubId: number | null = null;
+    if (listingId) {
+      try {
+        const listing = await findListingAuction(listingId);
+        clubId = listing?.clubId ?? null;
+      } catch (err) {
+        console.error("Could not resolve club for listing:", err);
+      }
+    }
+
+    try {
+      const link = await createPaymentLink(itemName, winningBid, email, {
+        winnerId: String(winner.id),
+        ...(listingId ? { listingId: String(listingId) } : {}),
+        ...(userId ? { userId: String(userId) } : {}),
+        ...(clubId ? { clubId: String(clubId) } : {}),
+      });
+
+      await prisma.winner.update({
+        where: { id: winner.id },
         data: { stripeSessionId: link.id },
       });
+
+      console.log("Winner after update:", await prisma.winner.findUnique({
+        where: { id: winner.id },
+        select: { id: true, stripeSessionId: true },
+      }));
       console.log("Payment link:", link.url);
+
       io.to(winnerId).emit("payment_link", link.url);
+      io.to(roomName(auctionId)).emit("payment_link", link.url);
 
       if (email) {
         await sendEmail(
           email,
           `You won the auction: ${itemName}`,
           `<p>Congratulations! Your winning bid was ${winningBid} €.</p>
-           <p><a href="${link.url}">Pay now</a></p>`,
+          <p><a href="${link.url}">Pay now</a></p>`,
         ).catch((err) => console.error("Could not send email:", err));
       }
     } catch (err) {
