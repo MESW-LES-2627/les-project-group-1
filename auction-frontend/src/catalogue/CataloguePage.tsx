@@ -20,10 +20,10 @@ import type { Category, ListingSummary } from './types';
 const SEARCH_DELAY_MS = 300;
 
 const styles = {
-  main: 'mx-auto w-[calc(100%_-_112px)] max-w-[1888px] py-[60px] pb-[70px] max-tablet:w-[calc(100%_-_64px)] max-mobile:w-[calc(100%_-_36px)] max-mobile:py-6',
-  title: 'm-0 text-[clamp(2rem,3.2vw,3.4rem)] leading-none font-extrabold tracking-[-0.055em] text-ink-strong uppercase',
+  main: 'mx-auto w-full max-w-7xl px-4 py-8 pb-12 sm:px-6',
+  title: 'm-0 text-3xl leading-none font-extrabold tracking-tight text-ink-strong uppercase max-mobile:text-2xl',
   header: 'flex items-start justify-between gap-6 max-mobile:flex-col max-mobile:gap-0',
-  subtitle: 'mt-3 mb-9 text-[clamp(1rem,1.15vw,1.3rem)] font-medium text-slate',
+  subtitle: 'mt-2 mb-6 text-base font-medium text-slate',
 };
 
 function CatalogueHome({ account }: { account: AccountNav }) {
@@ -50,11 +50,11 @@ function CatalogueHome({ account }: { account: AccountNav }) {
       <Navbar {...account} searchValue={search} onSearchChange={setSearch} />
 
       <main className={styles.main}>
-        <div className="relative mb-10 hidden sm:block">
+        <div className="relative mb-8 hidden sm:block">
           <img
             src="/images/hero.svg"
             alt="Assist Club memorabilia"
-            className="h-auto w-full rounded-[22px] object-cover"
+            className="h-auto w-full rounded-xl object-cover"
           />
 
           <div className="pointer-events-none absolute inset-0 [container-type:inline-size]">
@@ -72,7 +72,7 @@ function CatalogueHome({ account }: { account: AccountNav }) {
                 />
               </div>
 
-              <p className="m-0 text-[1.65cqw] leading-[1.06] font-black uppercase">
+              <p className="m-0 text-[max(0.75rem,1.65cqw)] leading-[1.06] font-black uppercase">
                 Assist Club
                 <br />
                 Premium Partners
@@ -81,13 +81,13 @@ function CatalogueHome({ account }: { account: AccountNav }) {
               <div className="flex items-center justify-center gap-[0.55cqw]">
                 <Link
                   to="/club/sc-farense"
-                  className="rounded-full bg-white px-[0.8cqw] py-[0.3cqw] text-[0.62cqw] font-black whitespace-nowrap text-black uppercase"
+                  className="rounded-full bg-white px-3 py-1 text-xs font-black whitespace-nowrap text-black uppercase"
                 >
                   Shop SC Farense
                 </Link>
                 <Link
                   to="/club/santos-fc"
-                  className="rounded-full bg-white px-[0.8cqw] py-[0.3cqw] text-[0.62cqw] font-black whitespace-nowrap text-black uppercase"
+                  className="rounded-full bg-white px-3 py-1 text-xs font-black whitespace-nowrap text-black uppercase"
                 >
                   Shop Santos FC
                 </Link>

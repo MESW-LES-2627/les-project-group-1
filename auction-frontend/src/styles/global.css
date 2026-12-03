@@ -70,9 +70,16 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
-  background: #fff;
   color: var(--color-ink);
   font-family: var(--font-auction);
 }
@@ -207,4 +214,51 @@ img {
   html {
     @apply font-sans;
   }
+}
+
+
+/*
+ * Dark mode for the public site. The site colours are tokens (text-ink-strong, bg-surface, border-line...),
+ * so dark mode only has to give each token a dark value. Accent colours (orange, teal, magenta, live...)
+ * stay the same in both modes. The dashboard has its own dark tokens in dashboard/index.css.
+ */
+.dark {
+  --color-auction-bg: #26262a;
+
+  --color-ink: #ececec;
+  --color-ink-strong: #f5f5f5;
+  --color-ink-deep: #f5f5f5;
+  --color-ink-line: #3a3a3e;
+  --color-ink-soft: #d4d4d4;
+  --color-ink-hover: #dcdcdc;
+  --color-ink-mid: #d0d0d0;
+
+  --color-chalk: #1c1c1f;
+  --color-surface: #1f1f23;
+  --color-surface-alt: #26262a;
+  --color-surface-muted: #2c2c30;
+  --color-panel: #333338;
+  --color-panel-strong: #2a2a2f;
+  --color-line: #36363b;
+  --color-line-strong: #3a3a40;
+  --color-line-soft: #4a4a52;
+  --color-line-input: #55555d;
+
+  --color-grey: #a3a3a8;
+  --color-grey-strong: #a3a3a8;
+  --color-grey-mid: #a3a3a8;
+  --color-slate: #a8a8ae;
+  --color-slate-strong: #bcbcc2;
+  --color-grey-soft: #4a4a52;
+  --color-grey-faint: #8a8a90;
+
+  --color-success-bg: #12301d;
+  --color-success-border: #1f5a33;
+  --color-success-text: #86efac;
+
+  --color-danger-strong: #f87171;
+  --color-danger: #e5534b;
+  --color-danger-deep: #f87171;
+
+  --color-link: #5aaee8;
 }

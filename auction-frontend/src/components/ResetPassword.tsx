@@ -8,7 +8,7 @@ interface ResetPasswordProps {
 }
 
 const labelClass = 'mb-2 block text-sm font-bold tracking-wide text-ink-strong uppercase';
-const inputClass = 'h-auto rounded-2xl border-2 border-ink-strong bg-white px-5 py-3 text-lg font-semibold';
+const inputClass = 'h-auto rounded-2xl border-2 border-ink-strong bg-card px-5 py-3 text-lg font-semibold';
 
 export function ResetPassword({ onSuccessfulReset }: ResetPasswordProps) {
   const queryParams = new URLSearchParams(window.location.search);
@@ -60,7 +60,7 @@ export function ResetPassword({ onSuccessfulReset }: ResetPasswordProps) {
 
   if (!token) {
     return (
-      <div className="w-full max-w-md rounded-[22px] border-2 border-ink-strong bg-white p-8 text-center max-mobile:p-5">
+      <div className="w-full max-w-md rounded-[22px] border-2 border-ink-strong bg-card p-8 text-center max-mobile:p-5">
         <p role="alert" className="rounded-2xl bg-red-100 p-4 font-semibold text-red-700">
           Invalid or missing reset token in URL.
         </p>
@@ -69,7 +69,7 @@ export function ResetPassword({ onSuccessfulReset }: ResetPasswordProps) {
   }
 
   return (
-    <div className="w-full max-w-md rounded-[22px] border-2 border-ink-strong bg-white p-8 max-mobile:p-5">
+    <div className="w-full max-w-md rounded-[22px] border-2 border-ink-strong bg-card p-8 max-mobile:p-5">
       <h2 className="mb-6 border-b-4 border-ink-line pb-4 text-center text-2xl font-black text-ink-strong uppercase">
         Assist Club - Reset Password
       </h2>

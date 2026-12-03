@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 
 const labelClass = 'mb-2 block text-sm font-bold tracking-wide text-ink-strong uppercase';
 const inputClass =
-  'h-auto rounded-2xl border-2 border-ink-strong bg-white px-5 py-3 text-lg font-semibold disabled:bg-surface disabled:opacity-70';
+  'h-auto rounded-2xl border-2 border-ink-strong bg-card px-5 py-3 text-lg font-semibold disabled:bg-surface disabled:opacity-70';
 
 export interface ClubProfileData {
   name: string;

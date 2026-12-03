@@ -8,21 +8,21 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 
 const styles = {
-  cancelledCard: 'gap-2 rounded-lg border border-danger bg-white px-7 py-6 ring-0',
-  winnerCard: 'gap-0 rounded-lg border border-success-border bg-success-bg px-7 py-6 text-success-text ring-0',
-  winnerTitle: 'mb-2 text-[1.8rem] font-bold text-black',
-  winnerText: 'my-1 text-[1.4rem] font-bold',
+  cancelledCard: 'gap-2 rounded-lg border border-danger bg-card px-5 py-4 ring-0',
+  winnerCard: 'gap-0 rounded-lg border border-success-border bg-success-bg px-5 py-4 text-success-text ring-0',
+  winnerTitle: 'mb-1 text-xl font-bold text-foreground',
+  winnerText: 'my-1 text-base font-bold',
   panel:
-    'min-h-[148px] flex-row items-center justify-between gap-6 rounded-xl bg-panel-strong px-[30px] py-5 ring-0 max-mobile:min-h-0 max-mobile:flex-col max-mobile:items-stretch max-mobile:gap-5 max-mobile:p-5',
-  currentBid: 'text-[clamp(1.7rem,2.3vw,2.8rem)] leading-[1.1] font-bold text-ink-mid',
-  price: 'mt-[15px] text-[clamp(2.6rem,3.3vw,4rem)] leading-none font-extrabold max-mobile:mt-[7px]',
-  form: 'flex w-[min(31%,260px)] shrink-0 flex-col gap-3 max-mobile:w-full',
+    'min-h-0 flex-row items-center justify-between gap-5 rounded-xl bg-panel-strong px-5 py-4 ring-0 max-mobile:flex-col max-mobile:items-stretch max-mobile:gap-4 max-mobile:p-4',
+  currentBid: 'text-sm font-semibold text-ink-mid',
+  price: 'mt-1 text-4xl leading-none font-extrabold max-mobile:text-3xl',
+  form: 'flex w-[min(45%,230px)] shrink-0 flex-col gap-2 max-mobile:w-full',
   input:
-    'h-auto w-full rounded-[20px] border-[1.5px] border-grey bg-white px-[18px] py-[13px] text-center text-[1.4rem] font-bold text-ink shadow-none outline-none placeholder:text-grey-mid focus-visible:border-ink focus-visible:ring-0 disabled:cursor-not-allowed disabled:bg-surface-muted',
+    'h-10 w-full rounded-lg border border-line-input bg-card px-3 text-center text-base font-bold text-ink shadow-none outline-none placeholder:text-grey-mid focus-visible:border-ink focus-visible:ring-0 disabled:cursor-not-allowed disabled:bg-surface-muted',
   submit:
-    'h-auto cursor-pointer rounded-[20px] border-0 bg-ink-strong px-3 py-[14px] text-[clamp(1rem,1.25vw,1.45rem)] font-bold text-white transition-[opacity,transform] duration-150 hover:bg-ink-strong hover:opacity-[0.88] active:scale-[0.98] disabled:transform-none disabled:cursor-not-allowed disabled:opacity-40',
-  error: 'mt-[10px] font-bold text-danger',
-  meta: 'flex justify-between px-[18px] pt-2 text-[clamp(1.15rem,1.5vw,1.7rem)] font-semibold max-mobile:px-2 max-mobile:text-[1.05rem]',
+    'h-10 cursor-pointer rounded-lg border-0 bg-primary px-3 text-sm font-bold text-primary-foreground transition-[opacity,transform] duration-150 hover:bg-primary hover:opacity-90 active:scale-[0.98] disabled:transform-none disabled:cursor-not-allowed disabled:opacity-40',
+  error: 'mt-2 text-sm font-bold text-danger',
+  meta: 'flex justify-between px-1 pt-2 text-sm font-semibold',
 };
 
 // Props for the active and completed auction states.
@@ -61,7 +61,7 @@ export function BidPanel({
         <AuctionStatusBadge status="cancelled" className="mb-3" />
         <Card className={styles.cancelledCard}>
           <h2 className={styles.winnerTitle}>This auction was cancelled</h2>
-          <p className="m-0 text-[1.2rem] font-semibold text-slate">No more bids can be placed on it.</p>
+          <p className="m-0 text-sm font-semibold text-slate">No more bids can be placed on it.</p>
         </Card>
       </>
     );
@@ -139,7 +139,7 @@ export function BidPanel({
           <span className={urgent ? 'text-danger-strong' : 'text-danger-deep'}>{formatTimeLeft(msLeft)}</span>
         )}
       </div>
-      <p className="mt-2 mr-[14px] ml-[14px] font-bold text-[#555]">
+      <p className="mt-1 px-1 text-sm font-semibold text-slate-strong">
         {scheduled
           ? 'Bidding opens when the countdown ends.'
           : auction.highestBidder === myId
