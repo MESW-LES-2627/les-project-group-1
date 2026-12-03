@@ -93,6 +93,7 @@ function checkoutEvent(type: string, sessionId: string, paymentStatus: string) {
 }
 
 async function cleanUp() {
+  await prisma.order.deleteMany({ where: { winner: { email: { in: EMAILS } } } });
   await prisma.winner.deleteMany({ where: { email: { in: EMAILS } } });
   await prisma.user.deleteMany({ where: { email: { in: EMAILS } } });
 }
@@ -119,6 +120,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   created = [];
   expired = [];
+  await prisma.order.deleteMany({ where: { winner: { email: { in: EMAILS } } } });
   await prisma.winner.deleteMany({ where: { email: { in: EMAILS } } });
 });
 
