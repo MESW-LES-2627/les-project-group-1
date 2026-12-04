@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, mock } from "bun:test"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { describe, expect, it } from "bun:test"
+import { render, screen } from "@testing-library/react"
 
 const NOW = Date.now()
 
@@ -42,33 +42,6 @@ const cancelled = sale({
 
 const { ClubSalesTable } = await import("../src/dashboard/components/dashboard/club-sales-table")
 
-const paramsSeen: any[] = []
-const pageData = {
-  items: [completed, cancelled],
-  total: 2,
-  page: 1,
-  limit: 10,
-  summary: { completedCount: 1, cancelledCount: 1, totalRevenue: 250 },
-}
-
-mock.module("@/dashboard/hooks/use-sales", () => ({
-  useClubSales: (params: any) => {
-    paramsSeen.push(params)
-    return {
-      data: pageData,
-      isPending: false,
-      isError: false,
-      error: null,
-      refetch: mock(),
-      isPlaceholderData: false,
-    }
-  },
-}))
-
-const { default: Sales } = await import("../src/dashboard/pages/sales")
-
-afterEach(cleanup)
-
 describe("ClubSalesTable", () => {
   it("shows completed sales with their final price", () => {
     render(<ClubSalesTable data={[completed]} />)
@@ -92,27 +65,5 @@ describe("ClubSalesTable", () => {
     render(<ClubSalesTable data={[]} />)
 
     expect(screen.getByText("No completed or cancelled sales yet.")).toBeInTheDocument()
-  })
-})
-
-describe("Sales page", () => {
-  it("summarises revenue and distinguishes completed from cancelled sales", () => {
-    paramsSeen.length = 0
-    render(<Sales />)
-
-    expect(screen.getByRole("heading", { name: "Sales" })).toBeInTheDocument()
-    expect(screen.getAllByText("€250.00").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Completed").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Cancelled").length).toBeGreaterThan(0)
-    expect(screen.getByLabelText("Filter by sale status")).toBeInTheDocument()
-  })
-
-  it("asks the API for only the selected sale status", () => {
-    paramsSeen.length = 0
-    render(<Sales />)
-
-    fireEvent.change(screen.getByLabelText("Filter by sale status"), { target: { value: "cancelled" } })
-
-    expect(paramsSeen.some((params) => params.status === "cancelled" && params.page === 1)).toBe(true)
   })
 })

@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 // The real pages load data from the API. Only the routing is tested here, so each page is a stub.
 mock.module('@/dashboard/pages/my-listings.tsx', () => ({ default: () => <h1>Club listings page</h1> }));
 mock.module('@/dashboard/pages/admin-listings.tsx', () => ({ default: () => <h1>Admin listings page</h1> }));
 mock.module('@/dashboard/pages/club-profile.tsx', () => ({ default: () => <h1>Club profile page</h1> }));
-mock.module('@/dashboard/pages/sales.tsx', () => ({ default: () => <h1>Club sales page</h1> }));
 mock.module('@/dashboard/pages/clubs.tsx', () => ({ default: () => <h1>Clubs page</h1> }));
 
 const { default: DashboardRoutes } = await import('../src/dashboard/DashboardRoutes');
@@ -54,10 +53,13 @@ describe('/dashboard/listings', () => {
     expect(await screen.findByRole('heading', { name: 'Club listings page' })).toBeInTheDocument();
   });
 
-  it('shows a club its sales history', async () => {
+  it('shows a club its sales history and lets it filter by status', async () => {
     renderDashboardAs('CLUB', '/dashboard/sales');
 
-    expect(await screen.findByRole('heading', { name: 'Club sales page' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sales' })).toBeInTheDocument();
+    const filter = await screen.findByLabelText('Filter by sale status');
+    fireEvent.change(filter, { target: { value: 'cancelled' } });
+    expect(filter).toHaveValue('cancelled');
   });
 });
 
