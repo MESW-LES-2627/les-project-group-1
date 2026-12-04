@@ -231,6 +231,26 @@ describe('MyListingDetailsDialog', () => {
     expect(screen.getByText('Awaiting payment')).toBeInTheDocument();
   });
 
+  it('shows the amount donated once the sale is paid', () => {
+    const shown = listing({ auctionStatus: 'completed', editMode: null, canCancel: false });
+    const donation = { amount: 30, percentage: 15, charityName: 'Kick It Out' };
+    details = {
+      data: {
+        ...shown,
+        bidCount: 1,
+        highestBid: 200,
+        winner: { username: 'maria', amount: 200, status: 'paid', endedAt: new Date(NOW).toISOString(), donation },
+      },
+      isPending: false,
+      isError: false,
+    };
+
+    render(<MyListingDetailsDialog listing={shown} onOpenChange={mock()} />);
+
+    expect(screen.getByText('Donation')).toBeInTheDocument();
+    expect(screen.getByText('€30.00 to Kick It Out')).toBeInTheDocument();
+  });
+
   it('says there is no winner when a completed auction had no bids', () => {
     const shown = listing({ auctionStatus: 'completed', editMode: null, canCancel: false });
     details = { data: { ...shown, bidCount: 0, highestBid: null, winner: null }, isPending: false, isError: false };

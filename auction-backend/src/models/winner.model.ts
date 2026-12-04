@@ -16,6 +16,48 @@ export interface WinnerInput {
   listingId?: number | null;
 }
 
+/** Listing fields needed to work out the charitable impact of a sale. */
+export const donationListingSelect = {
+  donationPercentage: true,
+  charitableOrganization: { select: { name: true, logoUrl: true } },
+} as const;
+
+/** What a completed sale gives to charity. */
+export interface Donation {
+  amount: number;
+  percentage: number;
+  charityName: string;
+  charityLogoUrl: string | null;
+}
+
+/**
+ * Share of the final sale price donated to charity, rounded to the cent.
+ * Works in cents so 0.1 + 0.2 style float errors never reach the order.
+ */
+export function donationAmount(finalPrice: number, percentage: number): number {
+  const cents = Math.round(finalPrice * 100);
+  return Math.round((cents * percentage) / 100) / 100;
+}
+
+/** The donation of a sale, or null when the listing had no charity or no percentage. */
+export function toDonation(
+  finalPrice: number,
+  listing:
+    | { donationPercentage: number | null; charitableOrganization: { name: string; logoUrl: string | null } | null }
+    | null
+    | undefined,
+): Donation | null {
+  const percentage = listing?.donationPercentage;
+  const charity = listing?.charitableOrganization;
+  if (!charity || percentage == null || percentage <= 0) return null;
+  return {
+    amount: donationAmount(finalPrice, percentage),
+    percentage,
+    charityName: charity.name,
+    charityLogoUrl: charity.logoUrl,
+  };
+}
+
 export interface ShippingDetails {
   fullName: string;
   street: string;
@@ -63,7 +105,7 @@ export async function findPaidByEmail(email: string) {
 
   const listings = await prisma.listing.findMany({
     where: { title: { in: winners.map((winner) => winner.itemName) } },
-    select: { id: true, title: true, images: true, club: { select: { name: true } } },
+    select: { id: true, title: true, images: true, club: { select: { name: true } }, ...donationListingSelect },
   });
   const byTitle = new Map(listings.map((listing) => [listing.title, listing]));
   return winners.map((winner) => ({ ...winner, listing: byTitle.get(winner.itemName) ?? null }));
@@ -99,7 +141,7 @@ export async function findWonByEmail(email: string) {
 export async function findWonItem(id: number, email: string) {
   return prisma.winner.findFirst({
     where: { id, email: { equals: email, mode: "insensitive" } },
-    select: { ...wonItemSelect, stripeSessionId: true },
+    select: { ...wonItemSelect, stripeSessionId: true, listing: { select: donationListingSelect } },
   });
 }
 
@@ -123,6 +165,7 @@ export async function findPaidItem(id: number, email: string) {
       evidenceImages: true,
       certificateCode: true,
       verifiedAt: true,
+      ...donationListingSelect,
     },
   });
   return { ...winner, listing };
@@ -167,6 +210,7 @@ export interface AuctionWinner {
   amount: number;
   status: string;
   endedAt: Date;
+  donation: Donation | null;
 }
 
 /**
@@ -181,7 +225,14 @@ export async function findLatestWinners(listingIds: number[]) {
   const rows = await prisma.winner.findMany({
     where: { listingId: { in: listingIds }, status: { not: WINNER_CANCELLED } },
     orderBy: [{ endedAt: "desc" }, { id: "desc" }],
-    select: { listingId: true, socketId: true, winningBid: true, status: true, endedAt: true },
+    select: {
+      listingId: true,
+      socketId: true,
+      winningBid: true,
+      status: true,
+      endedAt: true,
+      listing: { select: donationListingSelect },
+    },
   });
   for (const row of rows) {
     if (row.listingId === null || latest.has(row.listingId)) continue;
@@ -190,6 +241,7 @@ export async function findLatestWinners(listingIds: number[]) {
       amount: row.winningBid.toNumber(),
       status: row.status,
       endedAt: row.endedAt,
+      donation: row.status === PAID ? toDonation(row.winningBid.toNumber(), row.listing) : null,
     });
   }
   return latest;

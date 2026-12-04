@@ -33,7 +33,10 @@ const paidPurchase = {
   listingId: 4,
   image: '/velocity.png',
   clubName: 'Santos FC',
+  donation: null,
 };
+
+const donation = { amount: 8.4, percentage: 15, charityName: 'Kick It Out', charityLogoUrl: null };
 
 afterEach(() => {
   cleanup();
@@ -67,6 +70,21 @@ describe('PurchasedJerseys', () => {
     expect(await screen.findByText('€56')).toBeInTheDocument();
     expect(screen.getByText('Santos FC')).toBeInTheDocument();
     expect(screen.getByText('Paid')).toBeInTheDocument();
+  });
+
+  it('shows the charitable impact of a purchase', async () => {
+    mockResponse(200, { purchases: [{ ...paidPurchase, donation }] });
+    renderPurchases('abc');
+
+    expect(await screen.findByText('€8,4 donated to Kick It Out (15%)')).toBeInTheDocument();
+  });
+
+  it('shows no charitable impact when the sale had no charity', async () => {
+    mockResponse(200, { purchases: [paidPurchase] });
+    renderPurchases('abc');
+
+    expect(await screen.findByText('Velocity')).toBeInTheDocument();
+    expect(screen.queryByText(/donated to/)).not.toBeInTheDocument();
   });
 
   it('links each purchase to its details page', async () => {
@@ -135,6 +153,14 @@ describe('PurchaseDetailView', () => {
     expect(screen.getByText('€56')).toBeInTheDocument();
     expect(screen.getByText('Paid')).toBeInTheDocument();
     expect(screen.getByText('Rua Dr. Roberto Frias')).toBeInTheDocument();
+  });
+
+  it('shows the charitable impact of the order', async () => {
+    mockResponse(200, { purchase: { ...detail, donation } });
+    renderDetail();
+
+    expect(await screen.findByText('Charitable impact')).toBeInTheDocument();
+    expect(screen.getByText('€8,4 donated to Kick It Out (15%)')).toBeInTheDocument();
   });
 
   it('shows the certificate of authenticity', async () => {

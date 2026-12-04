@@ -16,6 +16,14 @@ export type ProfileInput = {
   email: string;
 };
 
+// What a completed sale gives to charity (the configured percentage of the final price).
+export type Donation = {
+  amount: number;
+  percentage: number;
+  charityName: string;
+  charityLogoUrl: string | null;
+};
+
 export type Purchase = {
   id: number;
   itemName: string;
@@ -26,6 +34,7 @@ export type Purchase = {
   listingId: number | null;
   image: string | null;
   clubName: string | null;
+  donation: Donation | null;
 };
 
 // One order of the purchase history, with shipping details and the certificate of authenticity.

@@ -1,5 +1,5 @@
 import { API_URL } from '../lib/api';
-import { ApiError } from '../profile/api';
+import { ApiError, type Donation } from '../profile/api';
 
 export type ShippingDetails = {
   fullName: string;
@@ -21,6 +21,7 @@ export type WonItem = {
   paidAt: string | null;
   listingId: number | null;
   shipping: (Omit<ShippingDetails, 'state'> & { state: string | null }) | null;
+  donation?: Donation | null;
 };
 
 export type SavedAddress = ShippingDetails & {

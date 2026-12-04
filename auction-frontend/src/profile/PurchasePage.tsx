@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AuctionApp from '../auction/AuctionApp';
 import type { AccountNav } from '../auction/types';
-import { formatDay, formatEuro, orderStatusLabel } from '../auction/utils';
+import { formatDay, formatDonation, formatEuro, orderStatusLabel } from '../auction/utils';
 import { AuthenticityCard } from '../components/AuthenticityCard';
 import { Navbar } from '../components/Navbar';
 import { Button } from '../components/ui/button';
@@ -92,6 +92,12 @@ export function PurchaseDetailView({ token, purchaseId }: { token: string; purch
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
             <dt className="font-bold">Final price</dt>
             <dd>{formatEuro(purchase.amount)}</dd>
+            {purchase.donation && (
+              <>
+                <dt className="font-bold">Charitable impact</dt>
+                <dd>{formatDonation(purchase.donation)}</dd>
+              </>
+            )}
             <dt className="font-bold">Auction ended</dt>
             <dd>{formatDay(purchase.endedAt)}</dd>
             {purchase.paidAt && (

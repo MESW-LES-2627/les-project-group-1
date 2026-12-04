@@ -9,7 +9,7 @@ import { validateShipping } from "../utils/shippingValidation";
 type WonItemRow = NonNullable<Awaited<ReturnType<typeof Winner.findWonItem>>>;
 
 /** The shape the frontend receives for a won item. */
-export function toWonItem(row: Omit<WonItemRow, "stripeSessionId">) {
+export function toWonItem(row: Omit<WonItemRow, "stripeSessionId" | "listing">) {
   return {
     id: row.id,
     itemName: row.itemName,
@@ -58,8 +58,10 @@ export async function getCheckout(req: Request, res: Response) {
   try {
     const found = await loadOwnItem(req, res);
     if (!found) return;
-    const { stripeSessionId: _, ...item } = found.item;
-    return res.status(200).json({ item: toWonItem(item) });
+    const { stripeSessionId: _, listing, ...item } = found.item;
+    // The confirmation page shows how much of this sale goes to charity.
+    const donation = Winner.toDonation(item.winningBid.toNumber(), listing);
+    return res.status(200).json({ item: { ...toWonItem(item), donation } });
   } catch (error) {
     console.error("Get checkout error:", (error as Error).message);
     return res.status(500).json({ error: "Internal server error." });

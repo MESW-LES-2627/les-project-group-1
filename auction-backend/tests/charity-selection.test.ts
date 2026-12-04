@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { httpServer } from "../src/app";
 import { prisma } from "../src/config/prisma";
+import { donationAmount, toDonation } from "../src/models/winner.model";
 
 const ADMIN_EMAIL = "charity-selection-admin@test.pt";
 const CLUB_EMAIL = "charity-selection-club@test.pt";
@@ -10,6 +11,7 @@ const VERIFIED_NAME = "Verified Selection Charity";
 const UNVERIFIED_NAME = "Unverified Selection Charity";
 const LISTING_TITLE = "Charity Selection Test Shirt";
 const REJECTED_TITLE = "Charity Selection Rejected Shirt";
+const BUYER_EMAIL = "charity-selection-buyer@test.pt";
 
 let baseUrl = "";
 let adminToken = "";
@@ -29,9 +31,10 @@ function authed(token: string, method: string, body?: unknown) {
 }
 
 async function cleanUp() {
+  await prisma.winner.deleteMany({ where: { email: BUYER_EMAIL } });
   await prisma.listing.deleteMany({ where: { title: { in: [LISTING_TITLE, REJECTED_TITLE] } } });
   await prisma.club.deleteMany({ where: { slug: CLUB_SLUG } });
-  await prisma.user.deleteMany({ where: { email: { in: [ADMIN_EMAIL, CLUB_EMAIL] } } });
+  await prisma.user.deleteMany({ where: { email: { in: [ADMIN_EMAIL, CLUB_EMAIL, BUYER_EMAIL] } } });
   await prisma.charitableOrganization.deleteMany({
     where: { name: { in: [VERIFIED_NAME, UNVERIFIED_NAME] } },
   });
@@ -185,5 +188,86 @@ describe("verified charity selection", () => {
       logoUrl: "/images/charities/goal-for-kids.svg",
     });
     expect(listing.donationPercentage).toBe(15);
+  });
+});
+
+/**
+ * Tests for the charitable impact of a completed sale (#105)
+ *
+ * Verifies:
+ * 1. The donation is the configured percentage of the final price, rounded to the cent
+ * 2. No donation is shown when the listing has no charity or no percentage
+ * 3. The purchase history, the purchase details and the order confirmation return the donation
+ */
+describe("charitable impact of completed sales", () => {
+  let buyerToken = "";
+  let winnerId = 0;
+
+  beforeAll(async () => {
+    const register = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: "charityselectionbuyer",
+        email: BUYER_EMAIL,
+        password: "buyerpassword123",
+        country: "PT",
+      }),
+    });
+    buyerToken = ((await register.json()) as { token: string }).token;
+
+    // A paid sale of the listing created above (15% to the verified charity).
+    const winner = await prisma.winner.create({
+      data: {
+        itemName: LISTING_TITLE,
+        socketId: "charityselectionbuyer",
+        email: BUYER_EMAIL,
+        winningBid: 250.5,
+        listingId,
+        status: "paid",
+        paidAt: new Date(),
+      },
+    });
+    winnerId = winner.id;
+  });
+
+  it("calculates the donation from the final price and the percentage", () => {
+    expect(donationAmount(250.5, 15)).toBe(37.58);
+    expect(donationAmount(100, 10)).toBe(10);
+    expect(donationAmount(0.1, 50)).toBe(0.05);
+    expect(donationAmount(99.99, 0)).toBe(0);
+  });
+
+  it("returns no donation without a charity or a percentage", () => {
+    const charity = { name: VERIFIED_NAME, logoUrl: null };
+    expect(toDonation(100, null)).toBeNull();
+    expect(toDonation(100, { donationPercentage: 10, charitableOrganization: null })).toBeNull();
+    expect(toDonation(100, { donationPercentage: null, charitableOrganization: charity })).toBeNull();
+    expect(toDonation(100, { donationPercentage: 0, charitableOrganization: charity })).toBeNull();
+  });
+
+  it("shows the donation in the purchase history", async () => {
+    const response = await fetch(`${baseUrl}/api/users/me/purchases`, authed(buyerToken, "GET"));
+    const data: any = await response.json();
+    const purchase = data.purchases.find((p: any) => p.id === winnerId);
+
+    expect(response.status).toBe(200);
+    expect(purchase.donation).toMatchObject({ amount: 37.58, percentage: 15, charityName: VERIFIED_NAME });
+  });
+
+  it("shows the donation in the purchase details", async () => {
+    const response = await fetch(`${baseUrl}/api/users/me/purchases/${winnerId}`, authed(buyerToken, "GET"));
+    const data: any = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.purchase.donation).toMatchObject({ amount: 37.58, percentage: 15, charityName: VERIFIED_NAME });
+  });
+
+  it("shows the donation on the order confirmation", async () => {
+    const response = await fetch(`${baseUrl}/api/checkout/${winnerId}`, authed(buyerToken, "GET"));
+    const data: any = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.item.donation).toMatchObject({ amount: 37.58, percentage: 15, charityName: VERIFIED_NAME });
   });
 });

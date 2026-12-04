@@ -56,6 +56,7 @@ async function cleanUp() {
   await prisma.winner.deleteMany({ where: { itemName: { contains: PREFIX } } });
   await prisma.bid.deleteMany({ where: { listing: { club: { slug: { startsWith: PREFIX } } } } });
   await prisma.listing.deleteMany({ where: { club: { slug: { startsWith: PREFIX } } } });
+  await prisma.charitableOrganization.deleteMany({ where: { name: { startsWith: PREFIX } } });
   await prisma.club.deleteMany({ where: { slug: { startsWith: PREFIX } } });
   await prisma.category.deleteMany({ where: { slug: PREFIX } });
   await prisma.user.deleteMany({ where: { email: { startsWith: PREFIX } } });
@@ -198,6 +199,26 @@ describe("winner shown to the club", () => {
     const data: any = await (await api(`/api/clubs/me/listings/${id}`, clubToken)).json();
 
     expect(data.winner).toBeNull();
+  });
+
+  it("shows how much was donated once the sale is paid", async () => {
+    const { id } = await endAuctionWith([{ bidder: "alice", amount: 250.5 }]);
+    const charity = await prisma.charitableOrganization.create({
+      data: { name: `${PREFIX} charity`, verified: true },
+    });
+    await prisma.listing.update({
+      where: { id },
+      data: { charitableOrganizationId: charity.id, donationPercentage: 15 },
+    });
+
+    // Not completed yet: the winner still has to pay.
+    const pending: any = await (await api(`/api/clubs/me/listings/${id}`, clubToken)).json();
+    expect(pending.winner.donation).toBeNull();
+
+    await prisma.winner.updateMany({ where: { listingId: id }, data: { status: "paid", paidAt: new Date() } });
+    const paid: any = await (await api(`/api/clubs/me/listings/${id}`, clubToken)).json();
+
+    expect(paid.winner.donation).toMatchObject({ amount: 37.58, percentage: 15, charityName: `${PREFIX} charity` });
   });
 
   it("does not show the details of another club's auction", async () => {
