@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatDay, formatEuro, orderStatusLabel } from '../auction/utils';
+import { formatDay, formatDonation, formatEuro, orderStatusLabel } from '../auction/utils';
 import { fetchPurchases } from '../profile/api';
 import type { Purchase } from '../profile/api';
 
@@ -82,6 +82,9 @@ export function PurchasedJerseys({ token }: PurchasedJerseysProps) {
 
                 <p className="mt-3 text-xl font-black text-ink-strong uppercase">{purchase.itemName}</p>
                 <p className="mt-2 text-lg font-semibold">{formatEuro(purchase.amount)}</p>
+                {purchase.donation && (
+                  <p className="text-sm font-bold text-ink-strong">{formatDonation(purchase.donation)}</p>
+                )}
                 {purchase.paidAt && <p className="text-sm text-ink-soft">Paid on {formatDay(purchase.paidAt)}</p>}
               </div>
 

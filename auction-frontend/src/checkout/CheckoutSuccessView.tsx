@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatEuro } from '../auction/utils';
+import { formatDonation, formatEuro } from '../auction/utils';
 import { fetchCheckoutItem, type WonItem } from './api';
 
 interface CheckoutSuccessViewProps {
@@ -60,6 +60,10 @@ export function CheckoutSuccessView({ token, winnerId, pollMs = 2000, maxAttempt
           <p className="mt-2 text-lg">
             {state.item.itemName}: {formatEuro(state.item.amount)}. Your order is paid and a confirmation email is on its way.
           </p>
+          {/* Charitable impact of this sale, when the listing supports a charity. */}
+          {state.item.donation && (
+            <p className="mt-3 text-lg font-bold text-ink-strong">{formatDonation(state.item.donation)}</p>
+          )}
         </div>
       )}
       {state.status === 'pending' && (

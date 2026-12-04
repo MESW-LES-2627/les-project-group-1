@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { formatTimeLeft, shortId } from '../src/auction/utils';
+import { formatTimeLeft, formatDonation, shortId } from '../src/auction/utils';
 
 // This test suite verifies the utility functions used in the auction frontend.
 
@@ -32,5 +32,19 @@ describe('shortId', () => {
   test('shows the first six characters or a placeholder for a missing id', () => {
     expect(shortId('abcdef123456')).toBe('abcdef');
     expect(shortId(null)).toBe('—');
+  });
+});
+
+/**
+ * Tests for the charitable impact helper (#105)
+ *
+ * Verifies:
+ * 1. The donated amount, charity and percentage are shown together
+ * */
+describe('formatDonation', () => {
+  test('shows the amount, the charity and the percentage', () => {
+    expect(formatDonation({ amount: 37.58, percentage: 15, charityName: 'Kick It Out' })).toBe(
+      '€37,58 donated to Kick It Out (15% of the final price)'
+    );
   });
 });

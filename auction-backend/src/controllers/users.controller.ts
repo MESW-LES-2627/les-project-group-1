@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import * as User from "../models/user.model";
-import { findPaidByEmail, findPaidItem, findWonByEmail } from "../models/winner.model";
+import { findPaidByEmail, findPaidItem, findWonByEmail, toDonation } from "../models/winner.model";
 import { toWonItem } from "./checkout.controller";
 import { validateAvatar, validateProfileInput } from "../utils/profileValidation";
 import { findActiveBidsByBidder } from "../models/bid.model";
@@ -61,6 +61,7 @@ export async function getMyPurchases(req: Request, res: Response) {
       listingId: winner.listing?.id ?? null,
       image: winner.listing?.images[0] ?? null,
       clubName: winner.listing?.club.name ?? null,
+      donation: toDonation(winner.winningBid.toNumber(), winner.listing),
     }));
     return res.status(200).json({ purchases });
   } catch (error) {
@@ -90,6 +91,7 @@ export async function getMyPurchase(req: Request, res: Response) {
       clubName: listing?.club.name ?? null,
       season: listing?.season ?? null,
       competition: listing?.competition ?? null,
+      donation: toDonation(item.winningBid.toNumber(), listing),
       authenticity: listing
         ? {
             authenticityNotes: listing.authenticityNotes,

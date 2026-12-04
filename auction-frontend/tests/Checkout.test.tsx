@@ -236,6 +236,14 @@ describe('CheckoutSuccessView', () => {
     expect(await screen.findByText('Payment received')).toBeInTheDocument();
   });
 
+  it('shows the charitable impact of the sale once paid', async () => {
+    const donation = { amount: 18, percentage: 15, charityName: 'Kick It Out', charityLogoUrl: null };
+    routes['GET /api/checkout/7'] = { status: 200, body: { item: { ...pendingItem, status: 'paid', donation } } };
+    renderInRouter(<CheckoutSuccessView token="abc" winnerId={7} pollMs={10} />);
+
+    expect(await screen.findByText('€18 donated to Kick It Out (15% of the final price)')).toBeInTheDocument();
+  });
+
   it('stops checking after a few attempts if the confirmation is late', async () => {
     routes['GET /api/checkout/7'] = { status: 200, body: { item: pendingItem } };
     renderInRouter(<CheckoutSuccessView token="abc" winnerId={7} pollMs={5} maxAttempts={3} />);

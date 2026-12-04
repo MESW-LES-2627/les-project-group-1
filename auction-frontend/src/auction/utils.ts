@@ -11,6 +11,10 @@ export const formatDay = (value: string | null): string =>
 //Label of an order status (e.g., "Paid")
 export const orderStatusLabel = (status: string): string => (status === 'paid' ? 'Paid' : 'Awaiting payment');
 
+//Charitable impact of a sale (e.g., "€37,58 donated to Kick It Out (15% of the final price)")
+export const formatDonation = (donation: { amount: number; percentage: number; charityName: string }): string =>
+  `${formatEuro(donation.amount)} donated to ${donation.charityName} (${donation.percentage}% of the final price)`;
+
 //Converts milliseconds to a short duration (e.g., "1 day 1 hour", "3 min 20s")
 export const formatDuration = (ms: number): string => {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
