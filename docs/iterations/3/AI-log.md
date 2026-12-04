@@ -13,6 +13,7 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 |---|---|---|---|---|
 | 2026-12-03 | Claude | Let the winner confirm or edit shipping before paying | Checkout page prefilled with the default address, with saved-address picker and editable fields | Adopted. Covered by tests and checked in the browser |
 | 2026-12-03 | Claude | Fix the profile counter staying at 0 after paying | Two layout options, since paid items appeared in two sections | Adapted. We chose an "Awaiting payment" section with only unpaid items |
+| 2026-12-03 | Claude | Show the charity impact of a completed purchase | Donation amount shown on the order confirmation and in the purchase history, reusing the existing pages | Adopted. Covered by frontend tests and checked in the browser |
 
 ## Architecture and data
 
@@ -27,6 +28,7 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 | Date | Tool | Why we used it | What AI produced | What we decided |
 |---|---|---|---|---|
 | 2026-12-03 | Claude | Build the checkout flow | Won items list, checkout and success pages, checkout endpoints and webhook handling for expired and failed payments | Adopted. Covered by tests |
+| 2026-12-03 | Claude | Show the auction winner to admins | Winner shown on the admin dashboard and a button from the club profile to the dashboard | Adopted. Covered by frontend tests and checked in the browser |
 | 2026-12-04 | Deepseek | Show a club its completed and cancelled sales | `GET /api/clubs/me/sales` returning paid completed sales with final price/revenue and cancelled sales, with status filtering, pagination and summary; aliases under the orders routes | Adopted. Added backend sales-history tests |
 | 2026-12-04 | Deepseek | Add a Sales section to the club dashboard | React Query hook and API client, filterable sales table, revenue/completed/cancelled cards, route and sidebar entry | Adopted. Covered by frontend page, table and routing tests |
 
@@ -50,6 +52,7 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 - **Completed vs cancelled sales**: completed means a paid order with a final price; cancelled covers both non-payment cancellations and manual cancellations. Cancelled winner rows are kept after relisting so old sales do not disappear from history.
 - **Payment expiry**: cancellation is idempotent because each winner is claimed with a conditional update inside a transaction.
 - **CI fix**: the Stripe test key is now restored after the test, avoiding environment leakage between test files. 
+- **No tie-break for the winner**: AI suggested a tie-break for equal bids, but our bidding rules only accept strictly higher bids, so a tie can never happen. 
 
 ## Outcome
 
