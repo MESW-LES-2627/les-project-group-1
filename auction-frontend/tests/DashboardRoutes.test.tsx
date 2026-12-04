@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 mock.module('@/dashboard/pages/my-listings.tsx', () => ({ default: () => <h1>Club listings page</h1> }));
 mock.module('@/dashboard/pages/admin-listings.tsx', () => ({ default: () => <h1>Admin listings page</h1> }));
 mock.module('@/dashboard/pages/club-profile.tsx', () => ({ default: () => <h1>Club profile page</h1> }));
+mock.module('@/dashboard/pages/sales.tsx', () => ({ default: () => <h1>Club sales page</h1> }));
 mock.module('@/dashboard/pages/clubs.tsx', () => ({ default: () => <h1>Clubs page</h1> }));
 
 const { default: DashboardRoutes } = await import('../src/dashboard/DashboardRoutes');
@@ -51,6 +52,12 @@ describe('/dashboard/listings', () => {
     renderDashboardAs('CLUB', '/dashboard');
 
     expect(await screen.findByRole('heading', { name: 'Club listings page' })).toBeInTheDocument();
+  });
+
+  it('shows a club its sales history', async () => {
+    renderDashboardAs('CLUB', '/dashboard/sales');
+
+    expect(await screen.findByRole('heading', { name: 'Club sales page' })).toBeInTheDocument();
   });
 });
 
