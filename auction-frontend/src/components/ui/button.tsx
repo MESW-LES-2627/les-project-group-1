@@ -19,11 +19,11 @@ const buttonVariants = cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
         navbarPrimary:
-          "border-2 border-ink-strong bg-ink-strong font-bold text-white hover:bg-ink-hover max-tablet:hidden",
+          "bg-primary font-semibold text-primary-foreground hover:bg-primary/90 max-tablet:hidden",
         navbarOutline:
-          "border-2 border-ink-strong bg-white font-bold text-ink-strong hover:bg-surface max-mobile:min-w-0 max-mobile:rounded-[14px] max-mobile:px-[10px] max-mobile:py-[7px] max-mobile:text-[0.75rem]",
+          "border-border bg-card font-semibold text-foreground hover:bg-muted",
         solid:
-          "border-2 border-ink-strong bg-ink-strong font-bold text-white hover:bg-ink-hover",
+          "bg-primary font-semibold text-primary-foreground hover:bg-primary/90",
       },
       size: {
         default:
@@ -37,9 +37,8 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
-        navbar:
-          "h-auto min-w-[150px] rounded-[22px] px-[22px] py-[9px] text-[clamp(0.9rem,1.05vw,1.3rem)] max-wide:min-w-[110px] max-wide:px-[14px]",
-        form: "h-auto rounded-2xl px-6 py-3 text-lg",
+        navbar: "h-9 min-w-24 rounded-full px-4 text-sm",
+        form: "h-10 rounded-lg px-5 text-sm",
       },
     },
     defaultVariants: {

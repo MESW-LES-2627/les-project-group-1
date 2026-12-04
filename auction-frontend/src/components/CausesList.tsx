@@ -3,15 +3,15 @@ import { flagEmoji } from '../auction/utils';
 import { COUNTRIES } from '../lib/countries';
 
 const styles = {
-  section: 'mt-8 max-mobile:mt-7',
-  title: 'mb-[22px] text-[clamp(1.9rem,2.35vw,2.8rem)] font-extrabold tracking-[-0.04em]',
-  list: 'm-0 flex list-none flex-col gap-7 p-0 max-mobile:gap-5',
-  row: 'flex items-center gap-6 max-mobile:items-start max-mobile:gap-[14px]',
-  logo: 'flex size-[clamp(82px,8vw,112px)] shrink-0 items-center justify-center max-mobile:size-[72px]',
-  causeName: 'mb-[3px] text-[clamp(1.2rem,1.7vw,2rem)] font-bold tracking-[-0.03em] max-mobile:text-[1.1rem]',
-  description: 'm-0 max-w-[760px] text-[clamp(1rem,1.45vw,1.65rem)] leading-[1.2] font-normal max-mobile:text-[0.9rem]',
-  meta: 'mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-slate max-mobile:text-xs',
-  donation: 'inline-flex items-center rounded-full bg-ink-strong px-3 py-1 font-bold text-white',
+  section: 'mt-6',
+  title: 'mb-4 text-xl font-extrabold tracking-tight',
+  list: 'm-0 flex list-none flex-col gap-5 p-0',
+  row: 'flex items-center gap-4 max-mobile:items-start',
+  logo: 'flex size-16 shrink-0 items-center justify-center max-mobile:size-14',
+  causeName: 'mb-0.5 text-base font-bold tracking-tight',
+  description: 'm-0 max-w-2xl text-sm leading-relaxed font-normal',
+  meta: 'mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-semibold text-slate',
+  donation: 'inline-flex items-center rounded-full bg-primary px-2.5 py-0.5 font-bold text-primary-foreground',
 };
 
 const countryName = (code?: string) => {
@@ -31,7 +31,7 @@ export function CausesList() {
         {item.causes.map((cause) => (
           <li key={cause.name} className={styles.row}>
             <div className={styles.logo}>
-              {cause.logo && <img src={cause.logo} alt="" />}
+              {cause.logo && <img className="max-h-full max-w-full object-contain" src={cause.logo} alt="" />}
             </div>
             <div>
               <h3 className={styles.causeName}>{cause.name}</h3>

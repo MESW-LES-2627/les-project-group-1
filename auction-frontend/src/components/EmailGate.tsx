@@ -7,9 +7,9 @@ const styles = {
   title: 'm-0 text-[2.4rem] leading-[1.1] font-black text-ink uppercase',
   description: 'mb-1.5 text-base leading-[1.35] font-semibold text-slate-strong',
   emailInput:
-    'h-auto w-full rounded-[14px] border-2 border-line-input bg-white px-5 py-3 text-center text-[1.2rem] font-bold text-ink shadow-none outline-none placeholder:text-grey-faint focus-visible:border-ink focus-visible:ring-0',
+    'h-auto w-full rounded-[14px] border-2 border-line-input bg-card px-5 py-3 text-center text-[1.2rem] font-bold text-ink shadow-none outline-none placeholder:text-grey-faint focus-visible:border-ink focus-visible:ring-0',
   submit:
-    'h-auto cursor-pointer rounded-2xl border-0 bg-ink p-3 text-[1.2rem] font-extrabold text-white transition-[transform,opacity] duration-150 hover:bg-ink hover:opacity-[0.88] active:scale-[0.98]',
+    'h-auto cursor-pointer rounded-2xl border-0 bg-primary p-3 text-[1.2rem] font-extrabold text-primary-foreground transition-[transform,opacity] duration-150 hover:bg-primary hover:opacity-[0.88] active:scale-[0.98]',
 };
 
 /**

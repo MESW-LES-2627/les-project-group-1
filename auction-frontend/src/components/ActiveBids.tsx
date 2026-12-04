@@ -55,7 +55,7 @@ export function ActiveBids({ token }: ActiveBidsProps) {
         <h2 className="text-2xl font-black text-ink-strong uppercase">Active bids</h2>
         <span
           aria-label="Active bids count"
-          className="flex size-12 items-center justify-center rounded-full bg-ink-strong text-xl font-black text-white"
+          className="flex size-12 items-center justify-center rounded-full bg-primary text-xl font-black text-primary-foreground"
         >
           {activeBids.length}
         </span>
@@ -119,7 +119,7 @@ export function ActiveBids({ token }: ActiveBidsProps) {
 
                 <Link
                   to={`/auction/${item.listingId}`}
-                  className="mt-5 inline-block rounded-2xl border-2 border-ink-strong px-4 py-2.5 text-center text-sm font-black text-ink-strong uppercase transition-colors hover:bg-ink-strong hover:text-white"
+                  className="mt-5 inline-block rounded-2xl border-2 border-ink-strong px-4 py-2.5 text-center text-sm font-black text-ink-strong uppercase transition-colors hover:bg-primary hover:text-primary-foreground"
                 >
                   View auction
                 </Link>

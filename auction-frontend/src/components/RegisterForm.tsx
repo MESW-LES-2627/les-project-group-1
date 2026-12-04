@@ -26,7 +26,7 @@ interface RegisterFormProps {
 }
 
 const labelClass = 'mb-2 block text-sm font-bold tracking-wide text-ink-strong uppercase';
-const inputClass = 'h-auto rounded-2xl border-2 border-ink-strong bg-white px-5 py-3 text-lg font-semibold';
+const inputClass = 'h-auto rounded-2xl border-2 border-ink-strong bg-card px-5 py-3 text-lg font-semibold';
 
 export function RegisterForm({
     username,
@@ -49,7 +49,7 @@ export function RegisterForm({
     successMessage
 }: RegisterFormProps){
   return (
-    <div className="w-full max-w-md rounded-[22px] border-2 border-ink-strong bg-white p-8 max-mobile:p-5">
+    <div className="w-full max-w-md rounded-[22px] border-2 border-ink-strong bg-card p-8 max-mobile:p-5">
       <h2 className="pb-2 text-center text-2xl font-black text-ink-strong uppercase">
         Assist Club
       </h2>
@@ -132,7 +132,7 @@ export function RegisterForm({
               type="button"
               onClick={() => onAccountTypeChange('BUYER')}
               className={`rounded-2xl border-2 border-ink-strong p-3 text-center font-bold uppercase transition-all ${
-                accountType === 'BUYER' ? 'bg-ink-strong text-white' : 'bg-white text-ink-strong'
+                accountType === 'BUYER' ? 'bg-primary text-primary-foreground' : 'bg-card text-ink-strong'
               }`}
             >
               Buyer
@@ -141,7 +141,7 @@ export function RegisterForm({
               type="button"
               onClick={() => onAccountTypeChange('CLUB')}
               className={`rounded-2xl border-2 border-ink-strong p-3 text-center font-bold uppercase transition-all ${
-                accountType === 'CLUB' ? 'bg-ink-strong text-white' : 'bg-white text-ink-strong'
+                accountType === 'CLUB' ? 'bg-primary text-primary-foreground' : 'bg-card text-ink-strong'
               }`}
             >
               Club / Seller

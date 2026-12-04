@@ -38,7 +38,7 @@ export function WonItems({ token }: { token: string }) {
         <h2 className="text-2xl font-black text-ink-strong uppercase">Awaiting payment</h2>
         <span
           aria-label="Awaiting payment"
-          className="flex size-12 items-center justify-center rounded-full bg-ink-strong text-xl font-black text-white"
+          className="flex size-12 items-center justify-center rounded-full bg-primary text-xl font-black text-primary-foreground"
         >
           {items.length}
         </span>
@@ -81,7 +81,7 @@ export function WonItems({ token }: { token: string }) {
                 {!expired && (
                   <Link
                     to={`/checkout/${item.id}`}
-                    className="mt-4 rounded-xl border-2 border-ink-strong bg-ink-strong px-4 py-2 text-center font-bold text-white hover:bg-ink-hover"
+                    className="mt-4 rounded-xl border-2 border-ink-strong bg-primary px-4 py-2 text-center font-bold text-primary-foreground hover:bg-primary/90"
                   >
                     CHECKOUT
                   </Link>

@@ -90,7 +90,7 @@ export function AvatarEditor({ token, initial, resize = resizeToAvatar }: Avatar
       ) : (
         <div
           aria-hidden="true"
-          className="flex size-40 items-center justify-center rounded-full bg-ink-strong text-7xl font-black text-white max-mobile:size-28 max-mobile:text-5xl"
+          className="flex size-40 items-center justify-center rounded-full bg-primary text-7xl font-black text-primary-foreground max-mobile:size-28 max-mobile:text-5xl"
         >
           {initial}
         </div>

@@ -18,7 +18,7 @@ interface Address {
 }
 
 const labelClass = 'mb-1 block text-sm font-bold tracking-wide text-ink-strong uppercase';
-const inputClass = 'h-auto rounded-xl border-2 border-ink-strong bg-white px-4 py-2.5 text-base font-semibold';
+const inputClass = 'h-auto rounded-xl border-2 border-ink-strong bg-card px-4 py-2.5 text-base font-semibold';
 
 export function ShippingAddresses({ token }: { token: string }) {
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -189,12 +189,12 @@ export function ShippingAddresses({ token }: { token: string }) {
       ) : (
         <div className="space-y-4">
           {addresses.map((addr) => (
-            <div key={addr.id} className="flex items-center justify-between rounded-xl border-2 border-ink-strong p-4 bg-white">
+            <div key={addr.id} className="flex items-center justify-between rounded-xl border-2 border-ink-strong p-4 bg-card">
               <div>
                 <div className="flex items-center gap-2">
                   <p className="font-bold text-ink-strong">{addr.fullName}</p>
                   {addr.isDefault && (
-                    <span className="rounded-full bg-ink-strong px-2.5 py-0.5 text-xs font-bold text-white uppercase">Default</span>
+                    <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground uppercase">Default</span>
                   )}
                 </div>
                 <p className="text-sm text-slate">{addr.street}, {addr.city} {addr.postalCode}</p>
