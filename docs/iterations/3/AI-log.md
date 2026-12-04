@@ -15,6 +15,7 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 | 2026-12-03 | Claude | Fix the profile counter staying at 0 after paying | Two layout options, since paid items appeared in two sections | Adapted. We chose an "Awaiting payment" section with only unpaid items |
 | 2026-12-03 | Claude | Show the charity impact of a completed purchase | Donation amount shown on the order confirmation and in the purchase history, reusing the existing pages | Adopted. Covered by frontend tests and checked in the browser |
 | 2026-11-29 | Claude | Show the auction status in the catalogue and on the auction page | Status badges (scheduled, live, ended, cancelled) and a countdown to the opening | Adopted. Checked in the browser and covered by frontend tests |
+| 2026-12-3 | Claude | Add dark mode and make the UI more compact by reducing component sizes and spacing. | new styles + components styles | Adopted after test it on desktop and mobile |
 
 ## Architecture and data
 
