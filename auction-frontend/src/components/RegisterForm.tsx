@@ -150,7 +150,7 @@ export function RegisterForm({
         </div>
 
         {accountType === 'CLUB' && (
-          <div className="space-y-4 rounded-2xl border-2 border-dashed border-ink-strong p-4 bg-gray-50">
+          <div className="space-y-4 rounded-2xl border-2 border-dashed border-ink-strong bg-surface p-4">
             <p className="text-xs font-bold text-ink-strong uppercase">Club Details (Will be pending approval)</p>
             <div>
               <label htmlFor="register-clubname" className={labelClass}>

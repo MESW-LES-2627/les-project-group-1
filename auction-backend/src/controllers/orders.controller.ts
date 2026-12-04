@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import * as Order from "../models/order.model";
 import { prisma } from "../config/prisma";
+import { listMySales } from "./sales.controller";
 
 const PAGE_SIZE = 20;
 
@@ -43,8 +44,11 @@ export async function getOrder(req: Request, res: Response) {
   }
 }
 
-/** GET /api/orders/club — sales of the logged-in club. */
+/** GET /api/orders/club — orders of the logged-in club, or its sales history with ?status=. */
 export async function getClubOrders(req: Request, res: Response) {
+  // ?status=completed|cancelled returns the club sales history (including cancelled sales).
+  if (req.query.status !== undefined) return listMySales(req, res);
+
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.user!.id },

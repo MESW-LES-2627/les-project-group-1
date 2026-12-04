@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 // The real pages load data from the API. Only the routing is tested here, so each page is a stub.
@@ -51,6 +51,15 @@ describe('/dashboard/listings', () => {
     renderDashboardAs('CLUB', '/dashboard');
 
     expect(await screen.findByRole('heading', { name: 'Club listings page' })).toBeInTheDocument();
+  });
+
+  it('shows a club its sales history and lets it filter by status', async () => {
+    renderDashboardAs('CLUB', '/dashboard/sales');
+
+    expect(await screen.findByRole('heading', { name: 'Sales' })).toBeInTheDocument();
+    const filter = await screen.findByLabelText('Filter by sale status');
+    fireEvent.change(filter, { target: { value: 'cancelled' } });
+    expect(filter).toHaveValue('cancelled');
   });
 });
 

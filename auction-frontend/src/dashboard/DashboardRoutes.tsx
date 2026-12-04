@@ -14,6 +14,7 @@ import CharitableOrganizations from "@/dashboard/pages/charitable-organizations.
 import {RoleRoute} from "@/dashboard/components/layout/role-route.tsx";
 import MyListings from "@/dashboard/pages/my-listings.tsx";
 import ClubProfilePage from "@/dashboard/pages/club-profile.tsx";
+import Sales from "@/dashboard/pages/sales.tsx";
 import AdminListings from "@/dashboard/pages/admin-listings.tsx";
 const queryClient = new QueryClient();
 
@@ -59,6 +60,7 @@ export default function DashboardRoutes() {
                             </Route>
 
                             <Route element={<RoleRoute allow={["CLUB"]} />}>
+                                <Route path="sales" element={<Sales />} />
                                 <Route path="club" element={<ClubProfilePage />} />
                             </Route>
                         </Route>

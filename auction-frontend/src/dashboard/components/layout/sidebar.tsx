@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom"
-import {LayoutDashboard, Users, BarChart3, Settings, X, HeartHandshake, Building2, Shirt} from "lucide-react"
+import {LayoutDashboard, Users, BarChart3, Settings, X, HeartHandshake, Building2, Shirt, ReceiptEuro} from "lucide-react"
 import { cn } from "@/lib/utils.ts"
 import { Button } from "@/dashboard/components/ui/button.tsx"
 import {useAuth} from "@/context/auth-context.tsx";
@@ -13,6 +13,7 @@ const links = [
   { to: "/dashboard/analytics", label: "Analytics", icon: BarChart3 , roles: ["ADMIN"]},
   { to: "/dashboard/settings", label: "Settings", icon: Settings , roles: ["ADMIN"]},
   { to: "/dashboard/listings", label: "My listings", icon: Shirt, roles: ["CLUB"] },
+  { to: "/dashboard/sales", label: "Sales", icon: ReceiptEuro, roles: ["CLUB"] },
   { to: "/dashboard/club", label: "Club profile", icon: Building2, roles: ["CLUB"] },
 
 ]

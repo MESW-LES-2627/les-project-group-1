@@ -3,6 +3,7 @@ import multer from "multer";
 import { requireAuth, requireApprovedClub, requireRole } from "../middlewares/auth";
 import * as club from "../controllers/club.controller";
 import * as listings from "../controllers/listings.controller";
+import * as sales from "../controllers/sales.controller";
 
 const router = Router();
 
@@ -17,6 +18,9 @@ const listingUpload = multer({
     { name: "evidenceImages", maxCount: 10 },
 ]);
 const clubOwner = [requireAuth, requireRole("CLUB", "ADMIN")];
+
+// A club's completed and cancelled sales (including items cancelled for non-payment).
+router.get("/me/sales", requireAuth, requireRole("CLUB"), sales.listMySales);
 
 // Club owner area (mounted at /api/clubs)
 router.get("/me", ...clubOwner, club.getMyClub);
