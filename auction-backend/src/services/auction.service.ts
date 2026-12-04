@@ -1,14 +1,16 @@
 import type { Server } from "socket.io";
 import { sendEmail } from "./email.service";
-import { createPaymentLink } from "./stripe.service";
+import { checkoutPageUrl } from "./stripe.service";
 import { saveWinner } from "../models/winner.model";
 import { findListingAuction } from "../models/listing.model";
 import { createBid, findBidsByListingId } from "../models/bid.model";
 import { auctionStatus, type AuctionStatus } from "./auctionStatus";
+import { expireOverduePayments, paymentDeadlineFor } from "./paymentDeadline";
+import { prisma } from "../config/prisma";
 
 /**
  * Auction logic: one in-memory room per auction, bidding rules, and the timer
- * that closes each auction, creates the payment link, saves the winner and emails them.
+ * that closes each auction, saves the winner and sends them the link to the checkout page.
  */
 
 const AUCTION_DURATION = 120_000; // 120 seconds
@@ -197,25 +199,6 @@ export function evictRoom(auctionId: string) {
   rooms.delete(auctionId);
 }
 
-/** Returns true if the bid was accepted. 
-export function placeBid(
-  room: AuctionRoom,
-  amount: number,
-  bidder: { name: string; email: string; country?: string },
-) {
-  const auction = room.state;
-  if (!auction.isActive || Date.now() >= auction.endTime) return false;
-  if (typeof amount !== "number" || !Number.isFinite(amount)) return false;
-  if (amount <= auction.currentBid) return false; // only higher bids
-
-  auction.currentBid = amount;
-  auction.highestBidder = bidder.name;
-  room.highestBidderEmail = bidder.email;
-  auction.bidCount += 1;
-  auction.bids.unshift({ bidder: bidder.name, country: bidder.country, amount, timestamp: Date.now() });
-  return true;
-}*/
-
 /** Validates auction status, timing, and bid amount rules, updating room state if accepted. */
 export function evaluateAndPlaceBid(
   room: AuctionRoom,
@@ -291,12 +274,12 @@ export function evaluateAndPlaceBid(
 
 /** Boolean wrapper kept for backwards compatibility with existing callers. */
 export function placeBid(
-    room: AuctionRoom,
-    amount: number,
-    bidder: { name: string; email: string; country?: string },
-  ): boolean {
-    return evaluateAndPlaceBid(room, amount, bidder).ok;
-  }
+  room: AuctionRoom,
+  amount: number,
+  bidder: { name: string; email: string; country?: string },
+): boolean {
+  return evaluateAndPlaceBid(room, amount, bidder).ok;
+}
 
 /** Persists an accepted bid for catalogue auctions. The demo auction has no listing row. */
 export async function persistBid(auctionId: string, bid: AuctionState["bids"][number]) {
@@ -317,9 +300,15 @@ export function discardBid(room: AuctionRoom, bid: AuctionState["bids"][number])
   room.highestBidderEmail = null;
 }
 
-function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
+async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
   const auction = room.state;
   auction.isActive = false;
+
+  // Announce the result immediately — never blocked by Stripe or email.
+  io.to(roomName(auctionId)).emit("auction_end", {
+    winner: auction.highestBidder,
+    winningBid: auction.currentBid,
+  });
 
   if (auction.highestBidder) {
     const winnerId = auction.highestBidder;
@@ -327,52 +316,55 @@ function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
     const itemName = auction.itemName;
     const winningBid = auction.currentBid;
     const endedAt = new Date();
+    const paymentDeadline = paymentDeadlineFor(endedAt);
+    const listingId = auctionId !== DEMO_ID && /^\d+$/.test(auctionId) ? Number(auctionId) : null;
 
-    createPaymentLink(itemName, winningBid, email)
-      .then(async (link) => {
-        try {
-          await saveWinner({ itemName, socketId: winnerId, email, winningBid, endedAt, stripeSessionId: link.id });
-        } catch (err) {
-          console.error("Could not save winner:", err);
-        }
-        console.log("Payment link:", link.url);
-        io.to(winnerId).emit("payment_link", link.url);
+    try {
+      const winner = await saveWinner({
+        itemName,
+        socketId: winnerId,
+        email,
+        winningBid,
+        endedAt,
+        replacePrevious: auctionId === DEMO_ID,
+        listingId,
+      });
+      const url = checkoutPageUrl(winner.id);
+      io.to(winnerId).emit("payment_link", url);
 
-        if (email) {
-          await sendEmail(
-            email,
-            `You won the auction: ${itemName}`,
-            `<p>Congratulations! Your winning bid was ${winningBid} €.</p>
-             <p><a href="${link.url}">Pay now</a></p>`,
-          ).catch((err) => console.error("Could not send email:", err));
-        } else {
-          console.warn("Winner email unavailable; skipping auction email.");
-        }
-      })
-      .catch((err) => console.error("Could not create payment link:", err));
+      if (email) {
+        await sendEmail(
+          email,
+          `You won the auction: ${itemName}`,
+          `<p>Congratulations! Your winning bid was ${winningBid} €.</p>
+           <p><a href="${url}">Go to checkout</a> to confirm your shipping details and pay.</p>
+           <p>You have 48 hours to pay: the deadline is ${paymentDeadline.toUTCString()}.</p>`,
+        ).catch((err) => console.error("Could not send email:", err));
+      }
+    } catch (err) {
+      console.error("Could not save winner:", err);
+    }
   } else {
     console.log(`Auction ${auctionId} ended with no bids.`);
   }
-
-  // Announce the winner to everyone watching this auction
-  io.to(roomName(auctionId)).emit("auction_end", {
-    winner: auction.highestBidder,
-    winningBid: auction.currentBid,
-  });
 }
 
 /**
  * One pass over the open auctions: scheduled ones whose start date arrived become active, and active
- * ones whose end date arrived are completed (winner, payment link, email). Exported for the tests.
+ * ones whose end date arrived are completed (winner, checkout link, email). Exported for the tests.
  */
-export function tickAuctions(io: Server, now = Date.now(), only?: string[]) {
+export async function tickAuctions(io: Server, now = Date.now(), only?: string[]) {
   for (const [auctionId, room] of rooms) {
     if (only && !only.includes(auctionId)) continue;
+
+    // A completed room is never ended again.
+    if (room.state.status === "completed") continue;
+
     const wasActive = room.state.isActive;
     const { previous, status } = syncRoom(room, now);
 
     if (wasActive && now >= room.state.endTime) {
-      endAuction(io, auctionId, room);
+      await endAuction(io, auctionId, room);
       io.to(roomName(auctionId)).emit("auction_state", room.state);
     } else if (previous === "scheduled" && status === "active") {
       io.to(roomName(auctionId)).emit("auction_state", room.state);
@@ -381,24 +373,41 @@ export function tickAuctions(io: Server, now = Date.now(), only?: string[]) {
   }
 }
 
+let auctionTimer: ReturnType<typeof setInterval> | null = null;
+
 export function startAuctionTimer(io: Server) {
-  setInterval(() => tickAuctions(io), 1000);
+  if (auctionTimer) return; // already running — don't start a second interval
+  auctionTimer = setInterval(async () => {
+    try {
+      const rows = await prisma.listing.findMany({
+        where: { status: "verified", cancelledAt: null, auctionEndsAt: { not: null } },
+        select: { id: true },
+      });
+      for (const row of rows) await getRoom(String(row.id));
+      await tickAuctions(io);
+      await expireOverduePayments(io);
+    } catch (err) {
+      console.error("Auction timer tick failed:", err);
+    }
+  }, 1000);
+  auctionTimer.unref?.();
+  console.log("Auction timer started");
 }
 
-//Tracks the active promise queue per auction so bids on the same item run sequentially
+// Tracks the active promise queue per auction so bids on the same item run sequentially
 const roomLocks = new Map<string, Promise<unknown>>();
 
 export async function withAuctionLock<T>(auctionId: string, fn: () => Promise<T>): Promise<T> {
-  //Get the tail of the current queue for this auction
+  // Get the tail of the current queue for this auction
   const previous = roomLocks.get(auctionId) ?? Promise.resolve();
   let release!: () => void;
-  //Create a gate for the current operation that will unblock the next caller when done
+  // Create a gate for the current operation that will unblock the next caller when done
   const current = new Promise<void>((resolve) => {
     release = resolve;
   });
   const queued = previous.then(() => current);
   roomLocks.set(auctionId, queued);
-  //Wait for all earlier operations on this auction to finish
+  // Wait for all earlier operations on this auction to finish
   await previous;
   try {
     return await fn();

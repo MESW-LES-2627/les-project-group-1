@@ -96,9 +96,12 @@ export interface MyListing {
   auctionStartsAt: string | null
   auctionEndsAt: string | null
   cancelledAt: string | null
+  cancellationReason: string | null
   auctionStatus: AuctionStatus | null
   /** The club can cancel while the listing isn't verified, or while its auction is scheduled. */
   canCancel: boolean
+  /** True when the sale was cancelled because the winner did not pay in time, so it can be relisted. */
+  canRelist: boolean
   /**
    * What the club can still edit: "full" for drafts and rejected listings, "auction" (only the auction
    * settings) for a verified auction that hasn't opened, null for nothing.
@@ -122,6 +125,7 @@ export interface MyListingsParams {
   page: number
   limit: number
   status?: ListingStatus
+  cancellationReason?: "non_payment"
 }
 
 export interface MyListingsPage {
@@ -158,10 +162,25 @@ function toFormData(payload: ListingPayload) {
   return form
 }
 
+/** Who won an auction and how the payment is going. A sale cancelled for non-payment has no winner. */
+export interface AuctionWinner {
+  username: string
+  amount: number
+  status: string // pending_payment or paid
+  endedAt: string
+  donation?: { amount: number; percentage: number; charityName: string } | null
+}
+
+export const PAYMENT_STATUS_LABELS: Record<string, string> = {
+  pending_payment: "Awaiting payment",
+  paid: "Paid",
+}
+
 /** One listing with how its auction is going, for the details view. */
 export interface MyListingDetails extends MyListing {
   bidCount: number
   highestBid: number | null
+  winner?: AuctionWinner | null
 }
 
 export async function fetchMyListing(id: number): Promise<MyListingDetails> {
@@ -171,6 +190,12 @@ export async function fetchMyListing(id: number): Promise<MyListingDetails> {
 
 export async function cancelMyListing(id: number): Promise<MyListing> {
   const { data } = await http.post<MyListing>(`/clubs/me/listings/${id}/cancel`)
+  return data
+}
+
+/** Resets an item cancelled for non-payment to a draft, ready for a new auction. */
+export async function relistMyListing(id: number): Promise<MyListing> {
+  const { data } = await http.post<MyListing>(`/clubs/me/listings/${id}/relist`)
   return data
 }
 

@@ -6,18 +6,18 @@ import { AuctionStatusBadge } from '@/components/AuctionStatusBadge';
 import type { ListingSummary } from '@/catalogue/types';
 
 const styles = {
-  card: 'group overflow-hidden rounded-[22px] border border-line bg-card shadow-[0_6px_24px_rgba(0,0,0,0.06)] transition-shadow hover:shadow-[0_10px_32px_rgba(0,0,0,0.14)]',
-  media: 'relative block aspect-[3/4] bg-auction-bg p-5',
-  tags: 'absolute top-4 left-4 z-10 flex flex-wrap gap-2',
-  tag: 'h-auto rounded-full border-0 px-3 py-1 text-sm font-bold text-white italic',
+  card: 'group overflow-hidden rounded-xl border border-line bg-card shadow-sm transition-shadow hover:shadow-md',
+  media: 'relative block aspect-[4/5] bg-auction-bg p-4',
+  tags: 'absolute top-3 left-3 z-10 flex flex-wrap gap-1.5',
+  tag: 'h-auto rounded-full border-0 px-2 py-0.5 text-xs font-bold text-white italic',
   image: 'h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]',
-  body: 'flex flex-col gap-1 p-5',
-  title: 'm-0 text-[1.25rem] leading-tight font-extrabold tracking-[-0.03em]',
+  body: 'flex flex-col gap-0.5 p-4',
+  title: 'm-0 text-base leading-snug font-bold tracking-tight',
   titleLink: 'text-ink-strong no-underline hover:underline',
-  meta: 'text-[0.95rem] font-medium text-slate no-underline hover:underline',
+  meta: 'text-sm font-medium text-slate no-underline hover:underline',
   priceRow: 'mt-3 flex items-end justify-between gap-3',
-  price: 'text-[1.75rem] leading-none font-extrabold tracking-[-0.04em]',
-  bid: 'flex flex-col text-right text-xs font-bold',
+  price: 'text-xl leading-none font-extrabold tracking-tight',
+  bid: 'flex flex-col text-right text-xs font-semibold',
 };
 
 /**

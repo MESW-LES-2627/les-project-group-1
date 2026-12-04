@@ -3,6 +3,7 @@ import { httpServer } from "../src/app";
 import { prisma } from "../src/config/prisma";
 
 const EMAILS = ["profile1@test.pt", "profile1new@test.pt", "profile2@test.pt"];
+const PURCHASE_TITLE = "Profile Signed Jersey";
 
 let baseUrl = "";
 let firstToken = "";
@@ -27,7 +28,11 @@ function authed(token: string, method: string, body?: unknown) {
 }
 
 async function cleanUp() {
+  await prisma.order.deleteMany({ where: { buyerEmail: { in: EMAILS } } });
   await prisma.winner.deleteMany({ where: { email: { in: EMAILS } } });
+  await prisma.listing.deleteMany({ where: { title: PURCHASE_TITLE } });
+  await prisma.club.deleteMany({ where: { slug: "profile-purchases-fc" } });
+  await prisma.category.deleteMany({ where: { slug: "profile-purchases-cat" } });
   await prisma.user.deleteMany({ where: { email: { in: EMAILS } } });
 }
 
@@ -162,11 +167,45 @@ describe("purchased jerseys", () => {
   });
 
   it("lists only the paid purchases of the user", async () => {
-    await prisma.winner.createMany({
+    const firstUser = await prisma.user.findUniqueOrThrow({ where: { email: "profile1@test.pt" } });
+    const secondUser = await prisma.user.findUniqueOrThrow({ where: { email: "profile2@test.pt" } });
+
+    const paidWinner1 = await prisma.winner.create({
+      data: { itemName: "Velocity", socketId: "s1", email: "profile1@test.pt", winningBid: 56, status: "paid", paidAt: new Date() },
+    });
+    await prisma.winner.create({
+      data: { itemName: "Pending Shirt", socketId: "s2", email: "profile1@test.pt", winningBid: 70, status: "pending_payment" },
+    });
+    const paidWinner2 = await prisma.winner.create({
+      data: { itemName: "Other Shirt", socketId: "s3", email: "profile2@test.pt", winningBid: 80, status: "paid", paidAt: new Date() },
+    });
+
+    await prisma.order.createMany({
       data: [
-        { itemName: "Velocity", socketId: "s1", email: "profile1@test.pt", winningBid: 56, status: "paid", paidAt: new Date() },
-        { itemName: "Pending Shirt", socketId: "s2", email: "profile1@test.pt", winningBid: 70, status: "pending_payment" },
-        { itemName: "Other Shirt", socketId: "s3", email: "profile2@test.pt", winningBid: 80, status: "paid", paidAt: new Date() },
+        {
+          winnerId: paidWinner1.id,
+          userId: firstUser.id,
+          itemName: "Velocity",
+          buyerEmail: "profile1@test.pt",
+          buyerUsername: "profileuno",
+          shippingAddress: {},
+          amount: 56,
+          paymentStatus: "paid",
+          stripeSessionId: "cs_test_users_purchase_1",
+          paidAt: new Date(),
+        },
+        {
+          winnerId: paidWinner2.id,
+          userId: secondUser.id,
+          itemName: "Other Shirt",
+          buyerEmail: "profile2@test.pt",
+          buyerUsername: "profiletwo",
+          shippingAddress: {},
+          amount: 80,
+          paymentStatus: "paid",
+          stripeSessionId: "cs_test_users_purchase_2",
+          paidAt: new Date(),
+        },
       ],
     });
 
@@ -177,6 +216,104 @@ describe("purchased jerseys", () => {
     expect(data.purchases[0].itemName).toBe("Velocity");
     expect(data.purchases[0].amount).toBe(56);
     expect(data.purchases[0].paidAt).toBeTruthy();
+    expect(data.purchases[0].status).toBe("paid");
+    expect(data.purchases[0].endedAt).toBeTruthy();
+  });
+});
+
+describe("purchase details", () => {
+  let paidId = 0;
+  let pendingId = 0;
+  let noListingId = 0;
+
+  beforeAll(async () => {
+    const club = await prisma.club.create({
+      data: { slug: "profile-purchases-fc", name: "Profile Purchases FC", status: "approved" },
+    });
+    const category = await prisma.category.create({
+      data: { slug: "profile-purchases-cat", name: "Profile Purchases Category" },
+    });
+    await prisma.listing.create({
+      data: {
+        clubId: club.id,
+        categoryId: category.id,
+        title: PURCHASE_TITLE,
+        description: "Jersey used in the purchase details tests",
+        images: ["/profile-front.png"],
+        season: "2025/26",
+        competition: "Liga Portugal",
+        status: "verified",
+        certificateCode: "AC-PROFILE-0001",
+        evidenceImages: ["/profile-evidence.png"],
+        verifiedAt: new Date(),
+      },
+    });
+
+    const paid = await prisma.winner.create({
+      data: {
+        itemName: PURCHASE_TITLE,
+        socketId: "s4",
+        email: "profile1@test.pt",
+        winningBid: 150,
+        status: "paid",
+        paidAt: new Date(),
+        shippingFullName: "Profile One",
+        shippingStreet: "Rua Dr. Roberto Frias",
+        shippingCity: "Porto",
+        shippingPostalCode: "4200-465",
+        shippingCountry: "PT",
+      },
+    });
+    paidId = paid.id;
+    pendingId = (await prisma.winner.findFirst({ where: { itemName: "Pending Shirt" } }))!.id;
+    noListingId = (await prisma.winner.findFirst({ where: { itemName: "Velocity", email: "profile1@test.pt" } }))!.id;
+  });
+
+  it("requires authentication", async () => {
+    const response = await fetch(`${baseUrl}/api/users/me/purchases/${paidId}`);
+    expect(response.status).toBe(401);
+  });
+
+  it("adds the image and club of the listing to the purchases list", async () => {
+    const data: any = await (await fetch(`${baseUrl}/api/users/me/purchases`, authed(firstToken, "GET"))).json();
+    const purchase = data.purchases.find((p: any) => p.id === paidId);
+    expect(purchase.image).toBe("/profile-front.png");
+    expect(purchase.clubName).toBe("Profile Purchases FC");
+    expect(purchase.listingId).toBeGreaterThan(0);
+  });
+
+  it("returns the order with shipping details and the certificate of authenticity", async () => {
+    const response = await fetch(`${baseUrl}/api/users/me/purchases/${paidId}`, authed(firstToken, "GET"));
+    const data: any = await response.json();
+    expect(response.status).toBe(200);
+    expect(data.purchase.itemName).toBe(PURCHASE_TITLE);
+    expect(data.purchase.amount).toBe(150);
+    expect(data.purchase.status).toBe("paid");
+    expect(data.purchase.season).toBe("2025/26");
+    expect(data.purchase.shipping.city).toBe("Porto");
+    expect(data.purchase.authenticity.certificateCode).toBe("AC-PROFILE-0001");
+    expect(data.purchase.authenticity.evidenceImages).toEqual(["/profile-evidence.png"]);
+  });
+
+  it("returns no certificate when the item has no listing", async () => {
+    const data: any = await (await fetch(`${baseUrl}/api/users/me/purchases/${noListingId}`, authed(firstToken, "GET"))).json();
+    expect(data.purchase.itemName).toBe("Velocity");
+    expect(data.purchase.authenticity).toBeNull();
+  });
+
+  it("hides orders of other users", async () => {
+    const response = await fetch(`${baseUrl}/api/users/me/purchases/${paidId}`, authed(secondToken, "GET"));
+    expect(response.status).toBe(404);
+  });
+
+  it("does not open an order still awaiting payment", async () => {
+    const response = await fetch(`${baseUrl}/api/users/me/purchases/${pendingId}`, authed(firstToken, "GET"));
+    expect(response.status).toBe(404);
+  });
+
+  it("rejects an invalid id", async () => {
+    const response = await fetch(`${baseUrl}/api/users/me/purchases/abc`, authed(firstToken, "GET"));
+    expect(response.status).toBe(400);
   });
 });
 
@@ -257,8 +394,23 @@ describe("email change", () => {
   });
 
   it("changes the email and moves the paid purchases with it", async () => {
-    await prisma.winner.create({
+    const firstUser = await prisma.user.findUniqueOrThrow({ where: { email: "profile1@test.pt" } });
+    const oldWinner = await prisma.winner.create({
       data: { itemName: "Old Shirt", socketId: "s9", email: "profile1@test.pt", winningBid: 40, status: "paid", paidAt: new Date() },
+    });
+    await prisma.order.create({
+      data: {
+        winnerId: oldWinner.id,
+        userId: firstUser.id,
+        itemName: "Old Shirt",
+        buyerEmail: "profile1@test.pt",
+        buyerUsername: "profileuno",
+        shippingAddress: {},
+        amount: 40,
+        paymentStatus: "paid",
+        stripeSessionId: "cs_test_users_old_shirt",
+        paidAt: new Date(),
+      },
     });
 
     const response = await put(firstToken, { username: "profileuno", country: "ES", email: "profile1new@test.pt" });

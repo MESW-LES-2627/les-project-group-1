@@ -8,6 +8,7 @@ import * as Listings from "../models/listing.model";
 import {adminListing} from "../models/listing.model";
 import { adminCanCancel, auctionStatus } from "../services/auctionStatus";
 import { refreshRoom } from "../services/auction.service";
+import { findLatestWinners } from "../models/winner.model";
 
 const ROLES: Role[] = ["ADMIN", "CLUB", "BUYER"];
 const CREATABLE_ROLES: Role[] = ["ADMIN", "CLUB"]; // buyers register themselves
@@ -236,7 +237,13 @@ export async function getAllListings(req: Request, res: Response) {
         }
 
         const { items, total } = await Listings.adminListing({ status, skip: (page - 1) * limit, take: limit });
-        return res.json({ items: items.map(present), page, limit, total });
+        const winners = await findLatestWinners(items.map((item) => item.id));
+        return res.json({
+            items: items.map((item) => ({ ...present(item), winner: winners.get(item.id) ?? null })),
+            page,
+            limit,
+            total,
+        });
     } catch (error) {
         return writeError(res, error, "List my listings");
     }

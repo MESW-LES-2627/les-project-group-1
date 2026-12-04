@@ -13,7 +13,7 @@ const styles = {
   card: 'rounded-[22px] border-2 border-ink-strong p-6',
   cardTitle: 'text-xl font-black text-ink-strong uppercase',
   cardText: 'mt-2 text-lg font-medium',
-  number: 'mb-4 flex size-12 items-center justify-center rounded-full bg-ink-strong text-xl font-black text-white',
+  number: 'mb-4 flex size-12 items-center justify-center rounded-full bg-primary text-xl font-black text-primary-foreground',
 };
 
 export function AboutView({ account }: { account: AccountNav }) {

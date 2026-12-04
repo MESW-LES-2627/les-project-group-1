@@ -1,6 +1,7 @@
 import { prisma } from "../config/prisma";
 import { Prisma } from "../../generated/prisma/client";
 import type { ListingInput, NewListingInput } from "../utils/listingValidation";
+import { NON_PAYMENT_CANCELLATION } from "../services/paymentDeadline";
 
 // Row shape returned by the public_listings view.
 export interface ListingRow {
@@ -99,6 +100,8 @@ export async function findListingAuction(id: number) {
       auctionEndsAt: true,
       cancelledAt: true,
       verifiedAt: true,
+      clubId: true,
+      charitableOrganizationId:true,
     },
   });
 
@@ -113,6 +116,8 @@ export async function findListingAuction(id: number) {
     startsAt: listing.auctionStartsAt ?? listing.verifiedAt,
     endsAt: new Date(listing.auctionEndsAt),
     cancelledAt: listing.cancelledAt,
+    clubId: listing.clubId,
+    charitableOrganizationId: listing.charitableOrganizationId,
   };
 }
 
@@ -148,6 +153,7 @@ export const listingSelect = {
   auctionStartsAt: true,
   auctionEndsAt: true,
   cancelledAt: true,
+  cancellationReason: true,
   donationPercentage: true,
   charitableOrganizationId: true,
   charitableOrganization: {
@@ -163,8 +169,15 @@ function playerDetailsData(value: ListingInput["playerDetails"]) {
   return { playerDetails: value === null ? Prisma.DbNull : value };
 }
 
-export async function listOwn(clubId: number, opts: { status?: string; skip: number; take: number }) {
-  const where = { clubId, ...(opts.status ? { status: opts.status } : {}) };
+export async function listOwn(
+  clubId: number,
+  opts: { status?: string; cancellationReason?: string; skip: number; take: number }
+) {
+  const where = {
+    clubId,
+    ...(opts.status ? { status: opts.status } : {}),
+    ...(opts.cancellationReason ? { cancellationReason: opts.cancellationReason } : {}),
+  };
   const [items, total] = await prisma.$transaction([
     prisma.listing.findMany({ where, select: listingSelect, orderBy: { id: "desc" }, skip: opts.skip, take: opts.take }),
     prisma.listing.count({ where }),
@@ -221,8 +234,40 @@ export async function updateListingStatus(
 
 /** Marks the auction as cancelled. Returns the listing, or null if it doesn't exist. */
 export async function cancelListing(id: number) {
-  const result = await prisma.listing.updateMany({ where: { id, cancelledAt: null }, data: { cancelledAt: new Date() } });
+  const result = await prisma.listing.updateMany({
+    where: { id, cancelledAt: null },
+    data: { cancelledAt: new Date(), cancellationReason: "manual" },
+  });
   if (result.count === 0) return null;
+  return prisma.listing.findUnique({ where: { id }, select: listingSelect });
+}
+
+/**
+ * Relists an item whose sale was cancelled for non-payment. The item goes back to a draft with no
+ * auction dates, ready for the club to set a new auction and submit it again. Bids from the old
+ * auction are removed, so the new auction starts clean.
+ * Returns the reset listing, or null if it isn't a non-payment cancellation owned by this club.
+ */
+export async function relistOwn(id: number, clubId: number) {
+  const result = await prisma.listing.updateMany({
+    where: {
+      id,
+      clubId,
+      cancelledAt: { not: null },
+      cancellationReason: NON_PAYMENT_CANCELLATION,
+    },
+    data: {
+      status: "draft",
+      cancelledAt: null,
+      cancellationReason: null,
+      verifiedAt: null,
+      auctionStartsAt: null,
+      auctionEndsAt: null,
+    },
+  });
+  if (result.count === 0) return null;
+
+  await prisma.bid.deleteMany({ where: { listingId: id } });
   return prisma.listing.findUnique({ where: { id }, select: listingSelect });
 }
 

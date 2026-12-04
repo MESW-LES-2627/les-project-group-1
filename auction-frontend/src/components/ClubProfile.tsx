@@ -3,10 +3,11 @@ import type { FormEvent } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { API_URL } from '../lib/api';
+import { Link } from 'react-router-dom';
 
 const labelClass = 'mb-2 block text-sm font-bold tracking-wide text-ink-strong uppercase';
 const inputClass =
-  'h-auto rounded-2xl border-2 border-ink-strong bg-white px-5 py-3 text-lg font-semibold disabled:bg-surface disabled:opacity-70';
+  'h-auto rounded-2xl border-2 border-ink-strong bg-card px-5 py-3 text-lg font-semibold disabled:bg-surface disabled:opacity-70';
 
 export interface ClubProfileData {
   name: string;
@@ -148,6 +149,11 @@ export function ClubProfile({ token }: ClubProfileProps) {
             {statusConfig.label}
           </span>
           <p className="text-sm font-semibold text-ink-soft">Slug: /{slug}</p>
+          {status === 'approved' && (
+            <Button variant="solid" size="form" asChild>
+              <Link to="/dashboard/listings">MY AUCTIONS DASHBOARD</Link>
+            </Button>
+          )}
         </section>
 
         <section className="space-y-8 rounded-[22px] border-2 border-ink-strong p-8 max-mobile:p-5">

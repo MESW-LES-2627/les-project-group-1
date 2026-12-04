@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { io } from 'socket.io-client';
-import { AuctionPage } from './AuctionPage';
+import { AuctionPage } from './AuctionPage.tsx';
 //import { EmailGate } from '../components/EmailGate';
 import { MIN_INCREMENT } from './data';
 import type { AccountNav, AuctionState, Bid, WinnerData } from './types';
@@ -13,6 +13,7 @@ import { ForgotPassword } from '../components/ForgotPassword';
 import { ResetPassword } from '../components/ResetPassword';
 import { Button } from '../components/ui/button';
 import { API_URL } from '../lib/api';
+import { useSearchParams } from 'react-router-dom';
 
 
 // Register event listeners before connecting so the initial state is not missed.
@@ -76,9 +77,8 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
 
   //Forgot password
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  const queryParams = new URLSearchParams(window.location.search);
-  const resetTokenParam = queryParams.get('token');
-  const [showResetPassword, setShowResetPassword] = useState(Boolean(resetTokenParam));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const resetTokenParam = searchParams.get('token');
 
   useEffect(() => {
 
@@ -138,7 +138,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
       socket.off('connect', onConnect);
       socket.off('connect_error', onError);
       socket.off('payment_link');
-      socket.disconnect();
+      //socket.disconnect();
     };
   }, [email, username, token, auctionId, isLive]);
 
@@ -408,11 +408,35 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
     },
   };
 
+  //Reset Passowrd
+  // Reset Password
+  if (resetTokenParam) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-chalk px-4 py-12">
+        <div className="w-full max-w-md">
+          <ResetPassword
+            token={resetTokenParam}
+            onSuccessfulReset={() => {
+              setSearchParams({}, { replace: true });
+              setAuthView(null);
+              setShowLoginForm(true);
+            }}
+            onBackToLogin={() => {
+              setSearchParams({}, { replace: true });
+              setAuthView(null);
+              setShowLoginForm(true);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   //Login vs Register choice 
   if (showAuthChoice) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-chalk px-4 py-12">
-        <div className="w-full max-w-md space-y-5 rounded-[22px] border-2 border-ink-strong bg-white p-8 text-center max-mobile:p-5">
+        <div className="w-full max-w-md space-y-5 rounded-[22px] border-2 border-ink-strong bg-card p-8 text-center max-mobile:p-5">
           <h3 className="text-2xl font-black text-ink-strong uppercase">Authentication needed</h3>
           <p className="text-base font-semibold text-slate-strong">
             To place a bid, you need to have an account and log in.
@@ -436,7 +460,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
               type="button"
               variant="outline"
               size="form"
-              className="w-full border-2 border-ink-strong bg-white font-bold text-ink-strong uppercase hover:bg-surface"
+              className="w-full border-2 border-ink-strong bg-card font-bold text-ink-strong uppercase hover:bg-surface"
               onClick={() => {
                 setShowAuthChoice(false);
                 setShowRegisterForm(true);
@@ -501,7 +525,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
     );
   }
 
-  //Login form
+  // Login form
   if (showLoginForm || authView === 'login') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-chalk px-4 py-12">
@@ -516,7 +540,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
             error={loginError}
             onSwitchToRegister={() => {
               setShowLoginForm(false);
-              setShowRegisterForm(true);
+              setAuthView('register');
             }}
             onBackToAuction={() => {
               setShowLoginForm(false);
@@ -524,6 +548,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
             }}
             onSwitchToForgotPassword={() => {
               setShowLoginForm(false);
+              setAuthView(null);
               setShowForgotPassword(true);
             }}
           />
@@ -540,23 +565,6 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
           <ForgotPassword
             onBackToLogin={() => {
               setShowForgotPassword(false);
-              setShowLoginForm(true);
-            }}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  //Reset Passowrd
-  if (showResetPassword) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-chalk px-4 py-12">
-        <div className="w-full max-w-md">
-          <ResetPassword
-            onSuccessfulReset={() => {
-              window.history.replaceState({}, document.title, window.location.pathname);
-              setShowResetPassword(false);
               setShowLoginForm(true);
             }}
           />

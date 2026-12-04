@@ -72,7 +72,14 @@ function listing(overrides: Record<string, unknown> = {}) {
 
 describe('MyListingsTable actions', () => {
   function renderTable(data: any[]) {
-    const handlers = { onEdit: mock(), onDelete: mock(), onSubmit: mock(), onCancel: mock(), onView: mock() };
+    const handlers = {
+      onEdit: mock(),
+      onDelete: mock(),
+      onSubmit: mock(),
+      onCancel: mock(),
+      onRelist: mock(),
+      onView: mock(),
+    };
     render(<MyListingsTable data={data} busyId={null} {...handlers} />);
     return handlers;
   }
@@ -139,6 +146,25 @@ describe('MyListingsTable actions', () => {
     expect(screen.getByRole('button', { name: 'Cancel auction' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete listing' })).toBeNull();
   });
+
+  it('shows auctions cancelled for non-payment and lets the club relist them', async () => {
+    const user = userEvent.setup();
+    const unpaid = listing({
+      auctionStatus: 'cancelled',
+      cancelledAt: new Date(NOW - HOUR).toISOString(),
+      cancellationReason: 'non_payment',
+      canCancel: false,
+      canRelist: true,
+      editMode: null,
+    });
+    const { onRelist } = renderTable([unpaid]);
+
+    expect(screen.getByText('Payment overdue')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Relist item' }));
+
+    expect(onRelist).toHaveBeenCalledWith(unpaid);
+    expect(screen.queryByRole('button', { name: 'Cancel auction' })).toBeNull();
+  });
 });
 
 describe('MyListingDetailsDialog', () => {
@@ -181,6 +207,67 @@ describe('MyListingDetailsDialog', () => {
 
     expect(screen.queryByRole('link', { name: /Open the auction page/ })).toBeNull();
     expect(screen.getByText('When verified')).toBeInTheDocument();
+  });
+
+  it('shows who won, for how much and the payment status once the auction is completed', () => {
+    const shown = listing({ auctionStatus: 'completed', editMode: null, canCancel: false });
+    details = {
+      data: {
+        ...shown,
+        bidCount: 4,
+        highestBid: 200,
+        winner: { username: 'maria', amount: 200, status: 'pending_payment', endedAt: new Date(NOW).toISOString() },
+      },
+      isPending: false,
+      isError: false,
+    };
+
+    render(<MyListingDetailsDialog listing={shown} onOpenChange={mock()} />);
+
+    expect(screen.getByText('Winner')).toBeInTheDocument();
+    expect(screen.getByText('maria')).toBeInTheDocument();
+    expect(screen.getByText('Winning bid')).toBeInTheDocument();
+    expect(screen.getAllByText('€200.00')).toHaveLength(2); // highest bid and winning bid
+    expect(screen.getByText('Awaiting payment')).toBeInTheDocument();
+  });
+
+  it('shows the amount donated once the sale is paid', () => {
+    const shown = listing({ auctionStatus: 'completed', editMode: null, canCancel: false });
+    const donation = { amount: 30, percentage: 15, charityName: 'Kick It Out' };
+    details = {
+      data: {
+        ...shown,
+        bidCount: 1,
+        highestBid: 200,
+        winner: { username: 'maria', amount: 200, status: 'paid', endedAt: new Date(NOW).toISOString(), donation },
+      },
+      isPending: false,
+      isError: false,
+    };
+
+    render(<MyListingDetailsDialog listing={shown} onOpenChange={mock()} />);
+
+    expect(screen.getByText('Donation')).toBeInTheDocument();
+    expect(screen.getByText('€30.00 to Kick It Out')).toBeInTheDocument();
+  });
+
+  it('says there is no winner when a completed auction had no bids', () => {
+    const shown = listing({ auctionStatus: 'completed', editMode: null, canCancel: false });
+    details = { data: { ...shown, bidCount: 0, highestBid: null, winner: null }, isPending: false, isError: false };
+
+    render(<MyListingDetailsDialog listing={shown} onOpenChange={mock()} />);
+
+    expect(screen.getByText('No winner (no bids)')).toBeInTheDocument();
+    expect(screen.queryByText('Winning bid')).toBeNull();
+  });
+
+  it('does not show a winner while the auction is still running', () => {
+    const shown = listing({ auctionStatus: 'active', editMode: null, canCancel: false });
+    details = { data: { ...shown, bidCount: 1, highestBid: 120, winner: null }, isPending: false, isError: false };
+
+    render(<MyListingDetailsDialog listing={shown} onOpenChange={mock()} />);
+
+    expect(screen.queryByText('Winner')).toBeNull();
   });
 });
 

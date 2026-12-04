@@ -29,6 +29,7 @@ model User {
   role              Role @default(BUYER)
   addresses         Address[]
   club              Club?
+  orders            Order[]
 
   @@map("users")
 }
@@ -44,9 +45,22 @@ model Winner {
   winningBid      Decimal   @map("winning_bid") @db.Decimal(10, 2)
   status          String    @default("pending_payment")
   stripeSessionId String?   @unique @map("stripe_session_id")
+  listingId       Int?      @map("listing_id")
   endedAt         DateTime  @default(now()) @map("ended_at") @db.Timestamptz(6)
+  paymentDeadline DateTime? @map("payment_deadline") @db.Timestamptz(6)
   paidAt          DateTime? @map("paid_at") @db.Timestamptz(6)
+  order           Order?
 
+  // Shipping details confirmed at checkout (a copy, so later address edits don't change past orders).
+  shippingFullName   String? @map("shipping_full_name")
+  shippingStreet     String? @map("shipping_street")
+  shippingCity       String? @map("shipping_city")
+  shippingState      String? @map("shipping_state")
+  shippingPostalCode String? @map("shipping_postal_code")
+  shippingCountry    String? @map("shipping_country")
+  listing         Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
+
+  @@index([status, paymentDeadline])
   @@map("winners")
 }
 
@@ -61,6 +75,7 @@ model Club {
   logoUrl     String?   @map("logo_url")
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   listings    Listing[]
+  orders      Order[]
 
   @@map("clubs")
 }
@@ -98,6 +113,7 @@ model Listing {
   auctionStartsAt          DateTime?               @map("auction_starts_at") @db.Timestamptz(6)
   auctionEndsAt            DateTime?               @map("auction_ends_at") @db.Timestamptz(6)
   cancelledAt              DateTime?               @map("cancelled_at") @db.Timestamptz(6)
+  cancellationReason       String?                 @map("cancellation_reason")
   donationPercentage       Int?                    @map("donation_percentage")
   createdAt                DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   verifiedAt               DateTime?               @map("verified_at") @db.Timestamptz(6)
@@ -105,6 +121,8 @@ model Listing {
   category                 Category                @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   charitableOrganization   CharitableOrganization? @relation(fields: [charitableOrganizationId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   bids                     Bid[]
+  orders                   Order[]
+  winners                  Winner[]
   
   @@map("listings")
 }
@@ -151,4 +169,32 @@ model CharitableOrganization {
   listings    Listing[]
 
   @@map("charitable_organizations")
+}
+
+model Order {
+  id                    Int       @id @default(autoincrement())
+  winnerId              Int       @unique @map("winner_id")
+  winner                Winner    @relation(fields: [winnerId], references: [id])
+  listingId             Int?      @map("listing_id")
+  listing               Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  userId                Int?      @map("user_id")
+  user                  User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  clubId                Int?      @map("club_id")
+  club                  Club?     @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  itemName              String    @map("item_name")
+  buyerEmail            String?   @map("buyer_email")
+  buyerUsername         String    @map("buyer_username")
+  shippingAddress       Json      @map("shipping_address")
+  amount                Decimal   @db.Decimal(10, 2)
+  currency              String    @default("eur")
+  paymentStatus         String    @default("paid") @map("payment_status")
+  stripeSessionId       String    @unique @map("stripe_session_id")
+  stripePaymentIntentId String?   @map("stripe_payment_intent_id")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  paidAt                DateTime? @map("paid_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@index([clubId, createdAt])
+
+  @@map("orders")
 }

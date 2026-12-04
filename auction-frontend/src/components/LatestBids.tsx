@@ -9,20 +9,20 @@ import { useState } from 'react';
 
 const MAX_ROWS_WITHOUT_SCROLL = 5;
 
-const cell = 'border-t-2 border-line px-[14px] py-[10px] text-center max-mobile:px-1 max-mobile:py-[9px] max-mobile:text-[0.72rem]';
+const cell = 'border-t border-line px-3 py-2 text-center max-mobile:px-1 max-mobile:text-xs';
 
 const styles = {
-  card: 'gap-0 overflow-hidden rounded-xl bg-chalk !py-0 shadow-[4px_6px_8px_rgba(0,0,0,0.23)] ring-0',
-  header: 'flex items-center justify-between gap-0 rounded-none bg-panel-strong px-[18px] py-2 max-mobile:px-3 max-mobile:py-[9px]',
-  title: 'text-[clamp(1.8rem,2.35vw,2.8rem)] font-extrabold tracking-[-0.04em] max-mobile:text-2xl',
-  viewAll: 'h-auto p-0 text-[clamp(1rem,1.2vw,1.4rem)] font-bold text-slate underline decoration-transparent underline-offset-[3px] transition-all duration-200 hover:decoration-current max-mobile:text-[0.9rem]',
-  tableHeading: 'sticky top-0 z-10 bg-chalk px-[10px] pt-3 pb-2 text-center text-[clamp(0.8rem,1vw,1.15rem)] font-bold text-slate capitalize max-mobile:px-1 max-mobile:text-[0.7rem]',
+  card: 'gap-0 overflow-hidden rounded-xl bg-chalk !py-0 shadow-sm ring-0',
+  header: 'flex items-center justify-between gap-0 rounded-none bg-panel-strong px-4 py-2',
+  title: 'text-lg font-extrabold tracking-tight',
+  viewAll: 'h-auto p-0 text-sm font-semibold text-slate underline decoration-transparent underline-offset-[3px] transition-all duration-200 hover:decoration-current',
+  tableHeading: 'sticky top-0 z-10 bg-chalk px-2 pt-2 pb-1.5 text-center text-xs font-semibold text-slate capitalize',
   row: 'hover:bg-transparent',
-  emptyCell: 'border-t-2 border-line px-4 py-4 text-center font-bold text-grey-strong',
-  bidderCell: `${cell} text-[clamp(0.9rem,1.1vw,1.25rem)] font-extrabold`,
-  bidCell: `${cell} text-[clamp(0.9rem,1.1vw,1.25rem)] font-bold`,
-  flag: 'mr-4 text-[1.25em] align-[-2px] max-mobile:mr-1',
-  youBadge: 'ml-2.5 rounded-full bg-purple px-2 py-0.5 text-xs font-extrabold text-white uppercase',
+  emptyCell: 'border-t border-line px-4 py-4 text-center text-sm font-semibold text-grey-strong',
+  bidderCell: `${cell} text-sm font-extrabold`,
+  bidCell: `${cell} text-sm font-semibold`,
+  flag: 'mr-2 text-[1.15em] align-[-2px] max-mobile:mr-1',
+  youBadge: 'ml-2 rounded-full bg-purple px-2 py-0.5 text-[10px] font-extrabold text-white uppercase',
 };
 
 /**

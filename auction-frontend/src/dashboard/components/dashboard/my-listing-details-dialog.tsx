@@ -3,7 +3,7 @@ import { ExternalLink } from "lucide-react"
 import { assetUrl } from "@/lib/assets"
 import { useMyListing } from "@/dashboard/hooks/use-my-listings"
 import { getClubErrorMessage } from "@/dashboard/lib/club-errors"
-import type { MyListing } from "@/dashboard/lib/club-api"
+import { PAYMENT_STATUS_LABELS, type MyListing } from "@/dashboard/lib/club-api"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -60,9 +60,30 @@ export function MyListingDetailsDialog({ listing, onOpenChange }: Props) {
                       : "No bids yet"}
                 </Item>
                 <Item label="Bids">{details.data ? details.data.bidCount : "—"}</Item>
+                {shown.auctionStatus === "completed" && details.data && (
+                  <>
+                    <Item label="Winner">{details.data.winner ? details.data.winner.username : "No winner (no bids)"}</Item>
+                    {details.data.winner && (
+                      <>
+                        <Item label="Winning bid">{euro.format(details.data.winner.amount)}</Item>
+                        <Item label="Payment">
+                          {PAYMENT_STATUS_LABELS[details.data.winner.status] ?? details.data.winner.status}
+                        </Item>
+                        {details.data.winner.donation && (
+                          <Item label="Donation">
+                            {`${euro.format(details.data.winner.donation.amount)} to ${details.data.winner.donation.charityName}`}
+                          </Item>
+                        )}
+                      </>
+                    )}
+                  </>
+                )}
                 <Item label="Starts">{shown.auctionStartsAt ? dateTime(shown.auctionStartsAt) : "When verified"}</Item>
                 <Item label="Ends">{dateTime(shown.auctionEndsAt)}</Item>
                 {shown.cancelledAt && <Item label="Cancelled">{dateTime(shown.cancelledAt)}</Item>}
+                {shown.cancellationReason === "non_payment" && (
+                  <Item label="Cancellation reason">Winner did not pay within 48 hours</Item>
+                )}
                 <Item label="Charity">
                   {shown.charitableOrganization
                     ? `${shown.charitableOrganization.name}${

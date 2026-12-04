@@ -13,11 +13,11 @@ interface CategoryFilterProps {
   onCategoryChange: (slug: string) => void;
 }
 
-const chip = 'h-auto rounded-full px-5 py-2 text-[0.95rem] font-bold';
+const chip = 'h-8 rounded-full px-4 text-sm font-semibold';
 
 export function CategoryFilter({ categories, activeCategory, onCategoryChange }: CategoryFilterProps) {
   return (
-    <div className="mb-8 flex flex-wrap gap-2">
+    <div className="mb-6 flex flex-wrap gap-2">
       <Button className={chip} variant={activeCategory === '' ? 'default' : 'outline'} onClick={() => onCategoryChange('')}>
         All
       </Button>

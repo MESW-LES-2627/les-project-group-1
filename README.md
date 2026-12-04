@@ -127,7 +127,7 @@ cd auction-frontend
 bun run dev
 
 # terminal 3: Stripe webhooks
-stripe listen --events checkout.session.completed --forward-to localhost:3000/api/stripe/webhook
+stripe listen --events checkout.session.completed,checkout.session.expired,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed --forward-to localhost:3000/api/stripe/webhook
 ```
 
 `stripe listen` prints a signing secret (`whsec_...`). Put it in `STRIPE_WEBHOOK_SECRET` in `auction-backend/.env` and restart the backend, because `--watch` does not reload the `.env` file.
@@ -136,9 +136,10 @@ stripe listen --events checkout.session.completed --forward-to localhost:3000/ap
 
 1. Open `http://localhost:5173`, enter the email of your Resend account and click Continue.
 2. Place a bid and wait for the auction to end (120 seconds).
-3. The winner receives the "You won the auction" email and a "Pay now" link appears on the page. A new row is created in the `winners` table with `status = pending_payment`.
-4. Pay with the Stripe test card `4242 4242 4242 4242`, any future expiry date and any CVC.
-5. The webhook marks the row as `paid`, and the winner receives the "Payment received" email.
+3. The winner receives the "You won the auction" email and a "Go to checkout" link appears on the page. A new row is created in the `winners` table with `status = pending_payment`. The item also shows up under "Awaiting payment" in the winner's profile, with a Checkout button (once paid, it moves to "My jerseys").
+4. On the checkout page (`/checkout/:id`), confirm or edit the shipping details (a saved address can be picked) and click Pay. You are taken to Stripe Checkout.
+5. Pay with the Stripe test card `4242 4242 4242 4242`, any future expiry date and any CVC. If you cancel on Stripe, you return to the checkout page with a message and can try again; nothing is charged.
+6. The webhook marks the row as `paid`, the success page (`/checkout/:id/success`) confirms it, and the winner receives the "Payment received" email.
 
 To run another auction, restart the backend.
 

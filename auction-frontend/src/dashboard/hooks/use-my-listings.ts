@@ -7,6 +7,7 @@ import {
   fetchMyListing,
   fetchMyListings,
   fetchSelectableCharities,
+  relistMyListing,
   submitMyListing,
   updateMyListing,
   type ListingPayload,
@@ -70,6 +71,11 @@ export function useSubmitMyListing() {
 export function useCancelMyListing() {
   const refresh = useRefreshMyListings()
   return useMutation({ mutationFn: cancelMyListing, onSuccess: refresh })
+}
+
+export function useRelistMyListing() {
+  const refresh = useRefreshMyListings()
+  return useMutation({ mutationFn: relistMyListing, onSuccess: refresh })
 }
 
 export function useDeleteMyListing() {

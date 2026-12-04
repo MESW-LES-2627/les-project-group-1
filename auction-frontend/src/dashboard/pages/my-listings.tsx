@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
 import { useMyClub } from "@/dashboard/hooks/use-club"
-import { useCancelMyListing, useMyListings, useSubmitMyListing } from "@/dashboard/hooks/use-my-listings"
+import { useCancelMyListing, useMyListings, useRelistMyListing, useSubmitMyListing } from "@/dashboard/hooks/use-my-listings"
 import { getClubErrorMessage } from "@/dashboard/lib/club-errors"
 import { CLUB_APPROVED, LISTING_STATUSES, type ListingStatus, type MyListing } from "@/dashboard/lib/club-api"
 import { MyListingsTable } from "@/dashboard/components/dashboard/my-listings-table"
@@ -27,9 +27,12 @@ const STATUS_LABELS: Record<ListingStatus, string> = {
   rejected: "Rejected",
 }
 
+// The last option is a shortcut to the sales cancelled because the winner did not pay.
+type ListingFilter = ListingStatus | "non_payment"
+
 export default function MyListings() {
   const [page, setPage] = useState(1)
-  const [status, setStatus] = useState<ListingStatus | "">("")
+  const [filter, setFilter] = useState<ListingFilter | "">("")
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<MyListing | null>(null)
@@ -41,11 +44,17 @@ export default function MyListings() {
   const approved = club.data?.status === CLUB_APPROVED
 
   const { data, isPending, isError, error, refetch, isPlaceholderData } = useMyListings(
-    { page, limit: PAGE_SIZE, status: status || undefined },
+    {
+      page,
+      limit: PAGE_SIZE,
+      status: filter && filter !== "non_payment" ? filter : undefined,
+      cancellationReason: filter === "non_payment" ? "non_payment" : undefined,
+    },
     approved
   )
   const submit = useSubmitMyListing()
   const cancel = useCancelMyListing()
+  const relist = useRelistMyListing()
 
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -75,6 +84,17 @@ export default function MyListings() {
     setActionError("")
     submit.mutate(listing.id, {
       onError: (e) => setActionError(getClubErrorMessage(e, "Couldn’t submit the listing. Try again.")),
+    })
+  }
+
+  function handleRelist(listing: MyListing) {
+    const ok = window.confirm(
+      `Relist “${listing.title}”? It becomes a draft with no auction dates so you can start a new auction.`
+    )
+    if (!ok) return
+    setActionError("")
+    relist.mutate(listing.id, {
+      onError: (e) => setActionError(getClubErrorMessage(e, "Couldn’t relist the item. Try again.")),
     })
   }
 
@@ -130,13 +150,13 @@ export default function MyListings() {
 
       <div>
         <select
-          value={status}
+          value={filter}
           onChange={(e) => {
-            setStatus(e.target.value as ListingStatus | "")
+            setFilter(e.target.value as ListingFilter | "")
             setPage(1)
           }}
           aria-label="Filter by status"
-          className={`${selectClass} sm:w-56`}
+          className={`${selectClass} sm:w-64`}
         >
           <option value="">All statuses</option>
           {LISTING_STATUSES.map((s) => (
@@ -144,6 +164,7 @@ export default function MyListings() {
               {STATUS_LABELS[s]}
             </option>
           ))}
+          <option value="non_payment">Cancelled · payment overdue</option>
         </select>
       </div>
 
@@ -169,11 +190,20 @@ export default function MyListings() {
         <div className={isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}>
           <MyListingsTable
             data={data.items}
-            busyId={submit.isPending ? (submit.variables ?? null) : cancel.isPending ? (cancel.variables ?? null) : null}
+            busyId={
+              submit.isPending
+                ? (submit.variables ?? null)
+                : cancel.isPending
+                  ? (cancel.variables ?? null)
+                  : relist.isPending
+                    ? (relist.variables ?? null)
+                    : null
+            }
             onEdit={openEdit}
             onDelete={setDeleting}
             onSubmit={handleSubmit}
             onCancel={handleCancel}
+            onRelist={handleRelist}
             onView={setViewing}
           />
 

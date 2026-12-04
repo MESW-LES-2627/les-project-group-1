@@ -2,14 +2,15 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { PurchasedJerseys } from './PurchasedJerseys';
-import { AvatarEditor } from './AvatarEditor';
+import { PurchasedJerseys } from './PurchasedJerseys.tsx';
+import { AvatarEditor } from './AvatarEditor.tsx';
 import { flagEmoji } from '../auction/utils';
 import { COUNTRIES } from '../auction/countries';
 import { ApiError, saveProfile } from '../profile/api';
 import type { ProfileUser } from '../profile/api';
-import { ShippingAddresses } from './ShippingAddresses';
-import { ActiveBids } from './ActiveBids';
+import { ShippingAddresses } from './ShippingAddresses.tsx';
+import { ActiveBids } from './ActiveBids.tsx';
+import { WonItems } from './WonItems.tsx';
 
 const errorMessages: Record<string, string> = {
   invalid_username: 'The username must have between 3 and 30 characters.',
@@ -21,7 +22,7 @@ const errorMessages: Record<string, string> = {
 
 const labelClass = 'mb-2 block text-sm font-bold tracking-wide text-ink-strong uppercase';
 const inputClass =
-  'h-auto rounded-2xl border-2 border-ink-strong bg-white px-5 py-3 text-lg font-semibold disabled:bg-surface disabled:opacity-70';
+  'h-auto rounded-2xl border-2 border-ink-strong bg-card px-5 py-3 text-lg font-semibold disabled:bg-surface disabled:opacity-70';
 
 interface AccountProfileProps {
   token: string;
@@ -176,6 +177,7 @@ export function AccountProfile({ token, username, email, country, onSaved }: Acc
         </section>
       </div>
       <ActiveBids token={token} />
+      <WonItems token={token} />
       <PurchasedJerseys token={token} />
       <ShippingAddresses token={token} />
     </main>

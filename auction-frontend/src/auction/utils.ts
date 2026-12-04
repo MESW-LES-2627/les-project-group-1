@@ -4,6 +4,17 @@ export const formatEuro = (amount: number) => `€${new Intl.NumberFormat('de-DE
 //Formats numbers as Euro currency with symbol at the end(e.g., 50€)
 export const formatEuroSuffix = (amount: number) => `${new Intl.NumberFormat('de-DE').format(amount)} €`;
 
+//Formats an ISO date as a short day (e.g., "05 Nov 2026")
+export const formatDay = (value: string | null): string =>
+  value ? new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+
+//Label of an order status (e.g., "Paid")
+export const orderStatusLabel = (status: string): string => (status === 'paid' ? 'Paid' : 'Awaiting payment');
+
+//Charitable impact of a sale (e.g., "€37,58 donated to Kick It Out (15%)")
+export const formatDonation = (donation: { amount: number; percentage: number; charityName: string }): string =>
+  `${formatEuro(donation.amount)} donated to ${donation.charityName} (${donation.percentage}%)`;
+
 //Converts milliseconds to a short duration (e.g., "1 day 1 hour", "3 min 20s")
 export const formatDuration = (ms: number): string => {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
