@@ -16,9 +16,9 @@ import type { ListingDetail } from './types';
  */
 
 const styles = {
-  details: 'mx-auto w-[calc(100%_-_112px)] max-w-[1888px] pb-[70px] max-tablet:w-[calc(100%_-_64px)] max-mobile:w-[calc(100%_-_36px)]',
-  title: 'mb-[14px] text-[clamp(1.9rem,2.35vw,2.8rem)] font-extrabold tracking-[-0.04em]',
-  text: 'm-0 max-w-[760px] text-[clamp(1rem,1.3vw,1.4rem)] leading-[1.3] font-normal',
+  details: 'mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6',
+  title: 'mb-3 text-xl font-extrabold tracking-tight',
+  text: 'm-0 max-w-3xl text-base leading-relaxed font-normal',
 };
 
 export function ItemPage() {

@@ -11,7 +11,7 @@ import type { AuctionState, Bid, WinnerData } from './types';
 
 const styles = {
   main:
-    'mx-auto grid w-[calc(100%_-_112px)] max-w-[1888px] grid-cols-1 items-start gap-x-[clamp(60px,10vw,200px)] gap-y-0 py-[60px] pb-[70px] tablet:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] max-tablet:w-[calc(100%_-_64px)] max-tablet:max-w-[900px] max-tablet:gap-x-0 max-tablet:gap-y-11 max-tablet:pt-[38px] max-mobile:w-[calc(100%_-_36px)] max-mobile:gap-y-[34px] max-mobile:py-6 max-mobile:pb-[42px]',
+    'mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-x-10 gap-y-0 px-4 py-10 sm:px-6 tablet:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] max-tablet:max-w-3xl max-tablet:gap-y-8 max-tablet:py-6 max-mobile:gap-y-6',
   info: 'min-w-0 max-tablet:order-2 tablet:col-start-2 tablet:row-start-1',
   media: 'relative min-w-0 max-tablet:contents tablet:col-start-1 tablet:row-start-1 tablet:row-span-2',
   bids: 'min-w-0 max-tablet:order-5 tablet:col-start-2 tablet:row-start-2',
@@ -92,7 +92,7 @@ export function AuctionPage({
           />
 
           <CausesList />
-          <Separator className="my-7 h-[3px] bg-panel-strong" />
+          <Separator className="my-6" />
         </section>
 
         <div className={styles.media}>

@@ -24,7 +24,7 @@ import { JERSEY_DETAIL_FIELDS, PLAYER_ONLY_FIELDS, buildDetails, categoryHasPlay
 
 const labelClass = 'mb-2 block text-sm font-bold tracking-wide text-ink-strong uppercase';
 const inputClass =
-  'h-auto rounded-2xl border-2 border-ink-strong bg-white px-5 py-3 text-lg font-semibold disabled:bg-surface disabled:opacity-70';
+  'h-auto rounded-2xl border-2 border-ink-strong bg-card px-5 py-3 text-lg font-semibold disabled:bg-surface disabled:opacity-70';
 const hintClass = 'mt-1 text-sm font-medium text-slate';
 
 // Backend error codes shown as readable messages.
@@ -209,7 +209,7 @@ function NewListingForm({ token }: { token: string }) {
           <Button type="button" variant="solid" size="form" onClick={resetForm}>
             CREATE ANOTHER
           </Button>
-          <Button asChild variant="outline" size="form" className="border-2 border-ink-strong bg-white font-bold text-ink-strong uppercase hover:bg-surface">
+          <Button asChild variant="outline" size="form" className="border-2 border-ink-strong bg-card font-bold text-ink-strong uppercase hover:bg-surface">
             <Link to="/">Back to the catalogue</Link>
           </Button>
         </div>
@@ -482,7 +482,7 @@ function NewListingForm({ token }: { token: string }) {
             value="draft"
             variant="outline"
             size="form"
-            className="border-2 border-ink-strong bg-white font-bold text-ink-strong uppercase hover:bg-surface"
+            className="border-2 border-ink-strong bg-card font-bold text-ink-strong uppercase hover:bg-surface"
             disabled={saving !== null}
           >
             {saving === 'draft' ? 'SAVING…' : 'SAVE AS DRAFT'}

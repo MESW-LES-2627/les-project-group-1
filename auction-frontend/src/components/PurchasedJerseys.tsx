@@ -41,7 +41,7 @@ export function PurchasedJerseys({ token }: PurchasedJerseysProps) {
         <h2 className="text-2xl font-black text-ink-strong uppercase">My purchases</h2>
         <span
           aria-label="Jerseys bought"
-          className="flex size-12 items-center justify-center rounded-full bg-ink-strong text-xl font-black text-white"
+          className="flex size-12 items-center justify-center rounded-full bg-primary text-xl font-black text-primary-foreground"
         >
           {purchases.length}
         </span>
@@ -91,7 +91,7 @@ export function PurchasedJerseys({ token }: PurchasedJerseysProps) {
               {/* Opens the order details, with the certificate of authenticity. */}
               <Link
                 to={`/purchases/${purchase.id}`}
-                className="mt-5 inline-block rounded-2xl border-2 border-ink-strong px-4 py-2.5 text-center text-sm font-black text-ink-strong uppercase transition-colors hover:bg-ink-strong hover:text-white"
+                className="mt-5 inline-block rounded-2xl border-2 border-ink-strong px-4 py-2.5 text-center text-sm font-black text-ink-strong uppercase transition-colors hover:bg-primary hover:text-primary-foreground"
               >
                 View details
               </Link>

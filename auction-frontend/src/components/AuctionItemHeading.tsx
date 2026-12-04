@@ -3,11 +3,10 @@ import { Badge } from '@/components/ui/badge';
 import { useItem } from '../auction/ItemContext';
 
 const styles = {
-  row: 'flex flex-wrap items-center gap-[14px] max-mobile:gap-2',
-  title:
-    'm-0 text-[clamp(2.8rem,4vw,4.5rem)] leading-none font-extrabold tracking-[-0.055em] text-ink-strong uppercase max-tablet:text-[clamp(2.8rem,7vw,4rem)] max-mobile:text-[clamp(2rem,10vw,3rem)]',
-  tag: 'h-auto rounded-full border-0 px-[21px] py-3 text-[clamp(1.2rem,1.6vw,1.8rem)] font-bold text-white italic max-mobile:px-[13px] max-mobile:py-[7px] max-mobile:text-[1.1rem]',
-  subtitle: 'mt-[7px] mb-[14px] ml-2 text-[clamp(1rem,1.15vw,1.4rem)] leading-[1.1] font-medium text-slate',
+  row: 'flex flex-wrap items-center gap-3',
+  title: 'm-0 text-3xl leading-tight font-extrabold tracking-tight text-ink-strong uppercase max-mobile:text-2xl',
+  tag: 'h-auto rounded-full border-0 px-3 py-1 text-sm font-bold text-white italic',
+  subtitle: 'mt-1.5 mb-4 text-base leading-snug font-medium text-slate',
 };
 
 export function AuctionItemHeading({ itemName }: { itemName: string }) {

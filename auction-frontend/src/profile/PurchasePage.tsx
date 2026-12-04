@@ -17,7 +17,7 @@ import { ApiError, fetchPurchase, type PurchaseDetail } from './api';
 
 // Same outlined button as "View auction" in the active bids of the profile.
 const buttonClass =
-  'inline-block rounded-2xl border-2 border-ink-strong px-4 py-2.5 text-center text-sm font-black text-ink-strong uppercase transition-colors hover:bg-ink-strong hover:text-white';
+  'inline-block rounded-2xl border-2 border-ink-strong px-4 py-2.5 text-center text-sm font-black text-ink-strong uppercase transition-colors hover:bg-primary hover:text-primary-foreground';
 
 function BackButton() {
   return (

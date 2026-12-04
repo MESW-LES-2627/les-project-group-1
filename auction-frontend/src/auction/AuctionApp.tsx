@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { io } from 'socket.io-client';
-import { AuctionPage } from './AuctionPage';
+import { AuctionPage } from './AuctionPage.tsx';
 //import { EmailGate } from '../components/EmailGate';
 import { MIN_INCREMENT } from './data';
 import type { AccountNav, AuctionState, Bid, WinnerData } from './types';
@@ -436,7 +436,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
   if (showAuthChoice) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-chalk px-4 py-12">
-        <div className="w-full max-w-md space-y-5 rounded-[22px] border-2 border-ink-strong bg-white p-8 text-center max-mobile:p-5">
+        <div className="w-full max-w-md space-y-5 rounded-[22px] border-2 border-ink-strong bg-card p-8 text-center max-mobile:p-5">
           <h3 className="text-2xl font-black text-ink-strong uppercase">Authentication needed</h3>
           <p className="text-base font-semibold text-slate-strong">
             To place a bid, you need to have an account and log in.
@@ -460,7 +460,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
               type="button"
               variant="outline"
               size="form"
-              className="w-full border-2 border-ink-strong bg-white font-bold text-ink-strong uppercase hover:bg-surface"
+              className="w-full border-2 border-ink-strong bg-card font-bold text-ink-strong uppercase hover:bg-surface"
               onClick={() => {
                 setShowAuthChoice(false);
                 setShowRegisterForm(true);
