@@ -168,6 +168,7 @@ export interface AuctionWinner {
   amount: number
   status: string // pending_payment or paid
   endedAt: string
+  donation?: { amount: number; percentage: number; charityName: string } | null
 }
 
 export const PAYMENT_STATUS_LABELS: Record<string, string> = {

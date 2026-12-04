@@ -44,7 +44,7 @@ describe('shortId', () => {
 describe('formatDonation', () => {
   test('shows the amount, the charity and the percentage', () => {
     expect(formatDonation({ amount: 37.58, percentage: 15, charityName: 'Kick It Out' })).toBe(
-      '€37,58 donated to Kick It Out (15% of the final price)'
+      '€37,58 donated to Kick It Out (15%)'
     );
   });
 });

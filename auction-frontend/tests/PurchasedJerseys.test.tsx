@@ -76,7 +76,7 @@ describe('PurchasedJerseys', () => {
     mockResponse(200, { purchases: [{ ...paidPurchase, donation }] });
     renderPurchases('abc');
 
-    expect(await screen.findByText('€8,4 donated to Kick It Out (15% of the final price)')).toBeInTheDocument();
+    expect(await screen.findByText('€8,4 donated to Kick It Out (15%)')).toBeInTheDocument();
   });
 
   it('shows no charitable impact when the sale had no charity', async () => {
@@ -160,7 +160,7 @@ describe('PurchaseDetailView', () => {
     renderDetail();
 
     expect(await screen.findByText('Charitable impact')).toBeInTheDocument();
-    expect(screen.getByText('€8,4 donated to Kick It Out (15% of the final price)')).toBeInTheDocument();
+    expect(screen.getByText('€8,4 donated to Kick It Out (15%)')).toBeInTheDocument();
   });
 
   it('shows the certificate of authenticity', async () => {

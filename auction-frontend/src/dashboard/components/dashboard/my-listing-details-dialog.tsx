@@ -69,6 +69,11 @@ export function MyListingDetailsDialog({ listing, onOpenChange }: Props) {
                         <Item label="Payment">
                           {PAYMENT_STATUS_LABELS[details.data.winner.status] ?? details.data.winner.status}
                         </Item>
+                        {details.data.winner.donation && (
+                          <Item label="Donation">
+                            {`${euro.format(details.data.winner.donation.amount)} to ${details.data.winner.donation.charityName}`}
+                          </Item>
+                        )}
                       </>
                     )}
                   </>

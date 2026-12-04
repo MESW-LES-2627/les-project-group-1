@@ -52,6 +52,28 @@ describe('AdminListingDetailsDialog winner', () => {
     expect(screen.getByText('Paid')).toBeInTheDocument();
   });
 
+    it('shows the amount donated once the sale is paid', () => {
+    const donation = { amount: 30, percentage: 15, charityName: 'Kick It Out' };
+    const shown = listing({
+      winner: { username: 'carol', amount: 200, status: 'paid', endedAt: new Date(NOW - HOUR).toISOString(), donation },
+    });
+
+    render(<AdminListingDetailsDialog listing={shown} onClose={mock()} />);
+
+    expect(screen.getByText('Donation')).toBeInTheDocument();
+    expect(screen.getByText('€30.00 to Kick It Out (15%)')).toBeInTheDocument();
+  });
+
+  it('shows no donation while the winner has not paid', () => {
+    const shown = listing({
+      winner: { username: 'carol', amount: 200, status: 'pending_payment', endedAt: new Date(NOW - HOUR).toISOString(), donation: null },
+    });
+
+    render(<AdminListingDetailsDialog listing={shown} onClose={mock()} />);
+
+    expect(screen.queryByText('Donation')).toBeNull();
+  });
+
   it('says there is no winner when a completed auction had no bids', () => {
     render(<AdminListingDetailsDialog listing={listing()} onClose={mock()} />);
 

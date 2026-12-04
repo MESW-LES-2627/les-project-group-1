@@ -241,7 +241,7 @@ describe('CheckoutSuccessView', () => {
     routes['GET /api/checkout/7'] = { status: 200, body: { item: { ...pendingItem, status: 'paid', donation } } };
     renderInRouter(<CheckoutSuccessView token="abc" winnerId={7} pollMs={10} />);
 
-    expect(await screen.findByText('€18 donated to Kick It Out (15% of the final price)')).toBeInTheDocument();
+    expect(await screen.findByText('€18 donated to Kick It Out (15%)')).toBeInTheDocument();
   });
 
   it('stops checking after a few attempts if the confirmation is late', async () => {

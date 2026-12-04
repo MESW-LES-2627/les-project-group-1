@@ -100,6 +100,12 @@ export function AdminListingDetailsDialog({ listing, onClose }: Props) {
                                             label="Payment"
                                             value={PAYMENT_STATUS_LABELS[listing.winner.status] ?? listing.winner.status}
                                         />
+                                        {listing.winner.donation && (
+                                            <Detail
+                                                label="Donation"
+                                                value={`${euro.format(listing.winner.donation.amount)} to ${listing.winner.donation.charityName} (${listing.winner.donation.percentage}%)`}
+                                            />
+                                        )}
                                     </>
                                 )}
                             </>

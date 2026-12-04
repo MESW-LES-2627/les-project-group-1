@@ -210,6 +210,7 @@ export interface AuctionWinner {
   amount: number;
   status: string;
   endedAt: Date;
+  donation: Donation | null;
 }
 
 /**
@@ -224,7 +225,14 @@ export async function findLatestWinners(listingIds: number[]) {
   const rows = await prisma.winner.findMany({
     where: { listingId: { in: listingIds }, status: { not: WINNER_CANCELLED } },
     orderBy: [{ endedAt: "desc" }, { id: "desc" }],
-    select: { listingId: true, socketId: true, winningBid: true, status: true, endedAt: true },
+    select: {
+      listingId: true,
+      socketId: true,
+      winningBid: true,
+      status: true,
+      endedAt: true,
+      listing: { select: donationListingSelect },
+    },
   });
   for (const row of rows) {
     if (row.listingId === null || latest.has(row.listingId)) continue;
@@ -233,6 +241,7 @@ export async function findLatestWinners(listingIds: number[]) {
       amount: row.winningBid.toNumber(),
       status: row.status,
       endedAt: row.endedAt,
+      donation: row.status === PAID ? toDonation(row.winningBid.toNumber(), row.listing) : null,
     });
   }
   return latest;
