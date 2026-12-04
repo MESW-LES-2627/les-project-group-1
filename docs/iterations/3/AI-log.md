@@ -14,6 +14,7 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 | 2026-12-03 | Claude | Let the winner confirm or edit shipping before paying | Checkout page prefilled with the default address, with saved-address picker and editable fields | Adopted. Covered by tests and checked in the browser |
 | 2026-12-03 | Claude | Fix the profile counter staying at 0 after paying | Two layout options, since paid items appeared in two sections | Adapted. We chose an "Awaiting payment" section with only unpaid items |
 | 2026-12-03 | Claude | Show the charity impact of a completed purchase | Donation amount shown on the order confirmation and in the purchase history, reusing the existing pages | Adopted. Covered by frontend tests and checked in the browser |
+| 2026-11-29 | Claude | Show the auction status in the catalogue and on the auction page | Status badges (scheduled, live, ended, cancelled) and a countdown to the opening | Adopted. Checked in the browser and covered by frontend tests |
 
 ## Architecture and data
 
@@ -22,6 +23,9 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 | 2026-12-03 | Claude | Store shipping per order and make payment retries safe | Shipping columns on `winners`; retries expire the old Stripe session and never charge twice | Adopted. Covered by backend tests |
 | 2026-12-03 | Deepseek | Enforce the 48-hour payment deadline without cancelling the same sale twice | Winner status/deadline helpers, and `expireOverduePayments` using a conditional update inside a transaction that also cancels the listing - late Stripe payments are refused | Adapted. Added tests for expiry, idempotency, paid sales and checkout after the deadline |
 | 2026-12-03 | Deepseek | Let clubs relist items whose sale was cancelled for non-payment | A `cancellationReason`, `canRelist` flag, a cancelled-sales filter and a relist endpoint that resets the item to a draft and removes old bids | Adopted. Covered by backend tests and dashboard tests |
+| 2026-11-29 | Claude | Close auctions on their own when the end time is reached | A timer that runs every second, loads verified auctions from the DB on restart, and emits auction_end | Adopted. Covered by backend tests, including a restart simulation |
+| 2026-12-02 | Claude | Store a full order when a payment succeeds | Order model linked to Winner, with item, buyer, shipping address, Stripe session and payment intent IDs | Adopted. Covered by backend tests |
+
 
 ## Implementation
 
@@ -37,6 +41,9 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 | Date | Tool | Why we used it | What AI produced | What we decided |
 |---|---|---|---|---|
 | 2026-12-03 | Claude | Find why no checkout appeared after an auction | A diagnosis: its own test runs had wiped the local database (`auth.test.ts` deletes every table), so the bid was never recorded; an end-to-end run showed checkout worked | Adapted. Logged in again and retested; we now avoid running the full backend suite against the development database |
+| 2026-12-03 | Gemini | Fix disconnection between Stripe webhook payload, winner deadline, and order persistence | Diagnosed missing `listingId` and `paymentDeadline` linkage when reconciling Stripe checkout events with database records | Adopted. Verified payment confirmation flow end-to-end |
+| 2026-12-03 | Gemini | Fix reset password link and forgot password screen getting blocked by login state | Synced URL query parameters (`useSearchParams`) with React auth states (`authView`, `showLoginForm`) so email reset links open the form reliably | Adopted. Checked manually in the browser |
+
 
 ## Testing and CI
 
@@ -44,6 +51,7 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 |---|---|---|---|---|
 | 2026-12-03 | Deepseek | Stop the order webhook test failing in CI when Stripe is not configured | Save and restore `env.stripeSecretKey` in the test setup so it uses the fake CI key | Adopted. Backend CI tests pass |
 | 2026-12-04 | Deepseek | Cover the new sales history and dark-mode fix | Backend tests for completed/cancelled filtering, pagination, relisting history and club isolation; frontend tests for the Sales page/table and account-type panel | Adopted. Ran targeted tests plus frontend lint/build |
+| 2026-12-03 | Claude | Test the new order and auction-completion work | Tests for the webhook creating an order, field persistence, duplicate delivery, and auctions ending on their own | Adopted. Backend 208/208, CI green |
 
 ## Critical reasoning
 
@@ -52,7 +60,9 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 - **Completed vs cancelled sales**: completed means a paid order with a final price; cancelled covers both non-payment cancellations and manual cancellations. Cancelled winner rows are kept after relisting so old sales do not disappear from history.
 - **Payment expiry**: cancellation is idempotent because each winner is claimed with a conditional update inside a transaction.
 - **CI fix**: the Stripe test key is now restored after the test, avoiding environment leakage between test files. 
-- **No tie-break for the winner**: AI suggested a tie-break for equal bids, but our bidding rules only accept strictly higher bids, so a tie can never happen. 
+- **No tie-break for the winner**: AI suggested a tie-break for equal bids, but our bidding rules only accept strictly higher bids, so a tie can never happen.
+- **Winner is independent of Stripe**: the winner is saved before the payment link is created. If Stripe is down, the auction result is still recorded and the payment can be retried.
+
 
 ## Outcome
 
