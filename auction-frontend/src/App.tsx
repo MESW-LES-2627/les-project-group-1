@@ -6,6 +6,7 @@ import { ItemPage } from './catalogue/ItemPage';
 import { ProfilePage } from './profile/ProfilePage';
 import { PurchasePage } from './profile/PurchasePage';
 import { CharitiesPage } from './charities/CharitiesPage';
+import { CharityPage } from './charities/CharityPage';
 import { SportsPage } from './sports/SportsPage';
 import { AboutPage } from './about/AboutPage';
 import { SupportPage } from './support/SupportPage';
@@ -39,6 +40,7 @@ function App() {
         <Route path="/live" element={<LivePage />} />
         <Route path="/sports" element={<SportsPage />} />
         <Route path="/charities" element={<CharitiesPage />} />
+        <Route path="/charities/:id" element={<CharityPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/support" element={<SupportPage />} />
         <Route path="/profile" element={<ProfilePage />} />
