@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { flagEmoji } from '../auction/utils';
 import { COUNTRIES } from '../lib/countries';
 import type { Charity } from '../charities/data';
@@ -10,8 +11,14 @@ const countryName = (code: string) =>
   COUNTRIES.find((country) => country.code === code.toUpperCase())?.name ?? code;
 
 export function CharityCard({ charity }: CharityCardProps) {
-  return (
-    <article className="flex flex-col overflow-hidden rounded-[22px] border-2 border-ink-strong">
+    return (
+      // The whole card opens the charity page, with the auctions that support it.
+      <Link
+        to={`/charities/${charity.id}`}
+        aria-label={`See the auctions supporting ${charity.name}`}
+        className="block h-full rounded-[22px] transition-transform hover:-translate-y-1"
+      >
+      <article className="flex h-full flex-col overflow-hidden rounded-[22px] border-2 border-ink-strong">
       {charity.logoUrl ? (
         <img
           className="aspect-[16/10] w-full border-b-2 border-ink-strong object-cover"
@@ -45,5 +52,6 @@ export function CharityCard({ charity }: CharityCardProps) {
         </dl>
       </div>
     </article>
+    </Link>
   );
 }
