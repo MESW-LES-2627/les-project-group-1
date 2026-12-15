@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AccountNav } from '../auction/types';
+import { isLiveAuction } from '../auction/utils';
 import { useApi } from '../catalogue/api';
 import type { Category, ListingSummary } from '../catalogue/types';
 import { useNow } from '../catalogue/useNow';
@@ -28,8 +29,9 @@ export function LiveView({ account }: { account: AccountNav }) {
   const categories = useApi<Category[]>('/api/categories');
   const listings = useApi<ListingSummary[]>(`/api/listings${query ? `?${query}` : ''}`);
 
+  // Scheduled auctions stay on "Coming soon" until they open
   const live = (listings.data ?? [])
-    .filter((listing) => listing.auctionEndsAt !== null && endTime(listing) > now)
+    .filter((listing) => isLiveAuction(listing, now))
     .sort((a, b) => endTime(a) - endTime(b));
 
   return (

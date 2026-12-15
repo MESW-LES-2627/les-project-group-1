@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '@/lib/theme';
 
 const NAV_LINKS = [
-  ['SPORTS', '/sports'],
+  ['COMING SOON', '/coming-soon'],
   ['CHARITIES', '/charities'],
   ['ABOUT US', '/about'],
   ['SUPPORT', '/support'],
