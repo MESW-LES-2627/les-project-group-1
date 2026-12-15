@@ -24,10 +24,11 @@ describe('navbar page links', () => {
 
     expect(screen.getByRole('link', { name: 'CHARITIES' })).toHaveAttribute('href', '/charities');
   });
-  it('links to the sports page', () => {
+  it('links to the coming soon page instead of the sports page', () => {
     renderWithRouter(<Navbar />);
 
-    expect(screen.getByRole('link', { name: 'SPORTS' })).toHaveAttribute('href', '/sports');
+    expect(screen.getByRole('link', { name: 'COMING SOON' })).toHaveAttribute('href', '/coming-soon');
+    expect(screen.queryByRole('link', { name: 'SPORTS' })).toBeNull();
   });
   it('links to the about page', () => {
     renderWithRouter(<Navbar />);

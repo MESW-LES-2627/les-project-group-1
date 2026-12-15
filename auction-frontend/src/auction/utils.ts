@@ -1,3 +1,5 @@
+import type { ListingSummary } from '../catalogue/types';
+
 //Formats numbers as Euro currency with symbol at front(e.g., €50)
 export const formatEuro = (amount: number) => `€${new Intl.NumberFormat('de-DE').format(amount)}`;
 
@@ -35,6 +37,27 @@ export const formatTimeLeft = (ms: number): string => (ms <= 0 ? 'Ended' : `${fo
 
 //Time until a scheduled auction opens (e.g., "Opens in 2 hours 5 min")
 export const formatTimeUntilStart = (ms: number): string => (ms <= 0 ? 'Opening…' : `Opens in ${formatDuration(ms)}`);
+
+//When an auction opens and closes, in ms. No start date means it is already open (e.g., the demo auction)
+const auctionStart = (listing: ListingSummary): number =>
+  listing.auctionStartsAt ? new Date(listing.auctionStartsAt).getTime() : -Infinity;
+const auctionEnd = (listing: ListingSummary): number =>
+  listing.auctionEndsAt ? new Date(listing.auctionEndsAt).getTime() : -Infinity;
+
+//Auctions closed by the server (cancelled or ended early) never show as live or upcoming
+const isClosed = (listing: ListingSummary): boolean =>
+  listing.auctionStatus === 'cancelled' || listing.auctionStatus === 'completed';
+
+//Open for bidding at this moment: already started and not ended yet
+export const isLiveAuction = (listing: ListingSummary, now: number): boolean =>
+  !isClosed(listing) && auctionStart(listing) <= now && auctionEnd(listing) > now;
+
+//Scheduled to open later. Uses the clock, so it moves to "Now live" on its own once the start time passes
+export const isUpcomingAuction = (listing: ListingSummary, now: number): boolean =>
+  !isClosed(listing) && listing.auctionEndsAt !== null && auctionStart(listing) > now;
+
+//Sorts upcoming auctions by start date, the soonest first
+export const byStartDate = (a: ListingSummary, b: ListingSummary): number => auctionStart(a) - auctionStart(b);
 
 //Formats a timestamp into a human-readable date and time
 export const formatDate = (timestamp: number) => {

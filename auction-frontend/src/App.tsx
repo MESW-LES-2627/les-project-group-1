@@ -7,10 +7,10 @@ import { ProfilePage } from './profile/ProfilePage';
 import { PurchasePage } from './profile/PurchasePage';
 import { CharitiesPage } from './charities/CharitiesPage';
 import { CharityPage } from './charities/CharityPage';
-import { SportsPage } from './sports/SportsPage';
 import { AboutPage } from './about/AboutPage';
 import { SupportPage } from './support/SupportPage';
 import { LivePage } from './live/LivePage';
+import { ComingSoonPage } from './upcoming/ComingSoonPage';
 import { NewListingPage } from './club/NewListingPage';
 import { CheckoutPage } from './checkout/CheckoutPage';
 import DashboardRoutes from "@/dashboard/DashboardRoutes.tsx";
@@ -38,7 +38,7 @@ function App() {
         <Route path="/club/:slug" element={<ClubPage />} />
         <Route path="/listings/new" element={<NewListingPage />} />
         <Route path="/live" element={<LivePage />} />
-        <Route path="/sports" element={<SportsPage />} />
+        <Route path="/coming-soon" element={<ComingSoonPage />} />
         <Route path="/charities" element={<CharitiesPage />} />
         <Route path="/charities/:id" element={<CharityPage />} />
         <Route path="/about" element={<AboutPage />} />
