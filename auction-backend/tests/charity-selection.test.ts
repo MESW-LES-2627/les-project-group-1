@@ -12,6 +12,8 @@ const UNVERIFIED_NAME = "Unverified Selection Charity";
 const LISTING_TITLE = "Charity Selection Test Shirt";
 const REJECTED_TITLE = "Charity Selection Rejected Shirt";
 const BUYER_EMAIL = "charity-selection-buyer@test.pt";
+const DRAFT_TITLE = "Charity Selection Draft Shirt";
+const NO_CHARITY_TITLE = "Charity Selection No Cause Shirt";
 
 let baseUrl = "";
 let adminToken = "";
@@ -32,7 +34,7 @@ function authed(token: string, method: string, body?: unknown) {
 
 async function cleanUp() {
   await prisma.winner.deleteMany({ where: { email: BUYER_EMAIL } });
-  await prisma.listing.deleteMany({ where: { title: { in: [LISTING_TITLE, REJECTED_TITLE] } } });
+  await prisma.listing.deleteMany({ where: { title: { in: [LISTING_TITLE, REJECTED_TITLE, DRAFT_TITLE, NO_CHARITY_TITLE] } } });
   await prisma.club.deleteMany({ where: { slug: CLUB_SLUG } });
   await prisma.user.deleteMany({ where: { email: { in: [ADMIN_EMAIL, CLUB_EMAIL, BUYER_EMAIL] } } });
   await prisma.charitableOrganization.deleteMany({
@@ -269,5 +271,87 @@ describe("charitable impact of completed sales", () => {
 
     expect(response.status).toBe(200);
     expect(data.item.donation).toMatchObject({ amount: 37.58, percentage: 15, charityName: VERIFIED_NAME });
+  });
+});
+
+/**
+ * Tests for the auctions shown on a charity page (#157)
+ *
+ * Verifies:
+ * 1. Only verified listings that support the charity are shown and counted
+ * 2. The charity page returns the charity name with its auctions
+ * 3. An unverified or unknown charity has no public page
+ */
+describe("auctions by charity", () => {
+  beforeAll(async () => {
+    // A draft that supports the charity: not public, so it must not show up.
+    await prisma.listing.create({
+      data: {
+        clubId,
+        categoryId,
+        title: DRAFT_TITLE,
+        description: "Not verified yet.",
+        charitableOrganizationId: verifiedId,
+        donationPercentage: 20,
+      },
+    });
+    // A public listing that supports no charity: it must not show up either.
+    await prisma.listing.create({
+      data: {
+        clubId,
+        categoryId,
+        title: NO_CHARITY_TITLE,
+        description: "Supports no cause.",
+        status: "verified",
+        verifiedAt: new Date(),
+      },
+    });
+    // A sale still waiting for payment: nothing has reached the charity yet.
+    await prisma.winner.create({
+      data: {
+        itemName: LISTING_TITLE,
+        socketId: "charityselectionbuyer",
+        email: BUYER_EMAIL,
+        winningBid: 500,
+        listingId,
+        status: "pending_payment",
+      },
+    });
+  });
+
+  it("counts only the verified listings that support the charity", async () => {
+    const charities = (await (await fetch(`${baseUrl}/api/charities`)).json()) as any[];
+    const charity = charities.find((c) => c.id === verifiedId);
+
+    expect(charity.auctionCount).toBe(1);
+  });
+
+  it("returns the charity with only the auctions that support it", async () => {
+    const response = await fetch(`${baseUrl}/api/charities/${verifiedId}`);
+    const charity: any = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(charity).toMatchObject({ id: verifiedId, name: VERIFIED_NAME, auctionCount: 1 });
+    expect(charity.listings.map((listing: any) => listing.id)).toEqual([listingId]);
+  });
+
+  it("counts only the donation share of paid sales as money raised", async () => {
+    // The paid sale from the #105 tests: €250.50 at 15% = €37.58. The €500 sale is unpaid.
+    const charities = (await (await fetch(`${baseUrl}/api/charities`)).json()) as any[];
+    const charity = charities.find((c) => c.id === verifiedId);
+
+    expect(charity.raised).toBe(37.58);
+  });
+
+  it("shows the money raised on the charity page", async () => {
+    const charity: any = await (await fetch(`${baseUrl}/api/charities/${verifiedId}`)).json();
+
+    expect(charity.raised).toBe(37.58);
+  });
+
+  it("has no public page for an unverified or unknown charity", async () => {
+    expect((await fetch(`${baseUrl}/api/charities/${unverifiedId}`)).status).toBe(404);
+    expect((await fetch(`${baseUrl}/api/charities/999999`)).status).toBe(404);
+    expect((await fetch(`${baseUrl}/api/charities/abc`)).status).toBe(400);
   });
 });

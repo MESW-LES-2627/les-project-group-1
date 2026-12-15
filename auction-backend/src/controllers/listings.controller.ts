@@ -32,6 +32,18 @@ export async function getCharities(_req: Request, res: Response) {
   res.json(await CharitableOrganization.listVerified());
 }
 
+// Charity page: a verified charity plus the verified listings that support it.
+export async function getCharity(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "invalid id" });
+
+  const charity = await CharitableOrganization.findPublicById(id);
+  if (!charity) return res.status(404).json({ error: "not found" });
+
+  const rows = await Listing.findPublicListingsByCharity(id);
+  res.json({ ...charity, listings: rows.map(toSummary) });
+}
+
 // Club page: club profile plus its verified listings.
 export async function getClub(req: Request, res: Response) {
   const slug = String(req.params.slug);

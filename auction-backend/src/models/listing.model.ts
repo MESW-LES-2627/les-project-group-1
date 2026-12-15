@@ -69,6 +69,11 @@ export async function findPublicListingsByClub(slug: string) {
   return prisma.$queryRaw<ListingRow[]>`select * from public_listings where club_slug = ${slug} order by id`;
 }
 
+/** Verified listings that support this charity (charity page). */
+export async function findPublicListingsByCharity(charityId: number) {
+  return prisma.$queryRaw<ListingRow[]>`select * from public_listings where charity_id = ${charityId} order by id`;
+}
+
 /** Data needed to open a live auction for a verified listing, or null if it has no auction data. */
 /*export async function findListingAuction(id: number) {
   if (!Number.isInteger(id)) return null;

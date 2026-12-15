@@ -1,4 +1,5 @@
 import { prisma } from "../config/prisma";
+import { PAID, donationListingSelect, toDonation } from "./winner.model";
 
 //Public fields returned for charitable organizations.
 const defaultSelect = {
@@ -14,7 +15,7 @@ const defaultSelect = {
 
 const publicSelect = {
   ...defaultSelect,
-  _count: { select: { listings: true } },
+  _count: { select: { listings: { where: { status: "verified" } } } },
 } as const;
 
 //List, find by ID, create, update and delete the organizations.
@@ -69,10 +70,50 @@ export async function listVerified() {
     select: publicSelect,
     orderBy: { name: "asc" },
   });
+  const raised = await findRaisedByCharity(items.map((item) => item.id));
   return items.map(({ _count, ...organization }) => ({
     ...organization,
     auctionCount: _count.listings,
+    raised: raised.get(organization.id) ?? 0,
   }));
+}
+
+/** One verified charity for its public page. Null if it doesn't exist or isn't verified. */
+export async function findPublicById(id: number) {
+  const charity = await prisma.charitableOrganization.findFirst({
+    where: { id, verified: true },
+    select: publicSelect,
+  });
+  if (!charity) return null;
+
+  const { _count, ...organization } = charity;
+  const raised = await findRaisedByCharity([id]);
+  return { ...organization, auctionCount: _count.listings, raised: raised.get(id) ?? 0 };
+}
+
+/**
+ * Money each charity has received, by charity id: the donation share of every paid sale.
+ * Sales still awaiting payment or cancelled for non-payment gave nothing yet, so they don't count.
+ */
+export async function findRaisedByCharity(charityIds: number[]) {
+  const cents = new Map<number, number>();
+  if (charityIds.length > 0) {
+    const sales = await prisma.winner.findMany({
+      where: { status: PAID, listing: { charitableOrganizationId: { in: charityIds } } },
+      select: {
+        winningBid: true,
+        listing: { select: { charitableOrganizationId: true, ...donationListingSelect } },
+      },
+    });
+    // Added up in cents so the totals never pick up float errors.
+    for (const sale of sales) {
+      const charityId = sale.listing?.charitableOrganizationId;
+      const donation = toDonation(sale.winningBid.toNumber(), sale.listing);
+      if (charityId == null || !donation) continue;
+      cents.set(charityId, (cents.get(charityId) ?? 0) + Math.round(donation.amount * 100));
+    }
+  }
+  return new Map([...cents].map(([id, total]) => [id, total / 100]));
 }
 
 export async function createCharitableOrganization(data: {
