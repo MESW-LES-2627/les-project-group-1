@@ -81,6 +81,18 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
   const resetTokenParam = searchParams.get('token');
 
   useEffect(() => {
+    setAuction(null);
+    setWinnerData(null);
+    setPaymentUrl('');
+    setLocalBids([]);
+    setBidAmount('');
+    setError('');
+    setResetError('');
+    setActiveImage(0);
+    lastBidRef.current = null;
+  }, [auctionId]);
+
+  useEffect(() => {
 
     if (!isLive) return;
 
@@ -138,7 +150,8 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
       socket.off('connect', onConnect);
       socket.off('connect_error', onError);
       socket.off('payment_link');
-      //socket.disconnect();
+      // Disconnect so the next connection authenticates with the current auctionId.
+      socket.disconnect();
     };
   }, [email, username, token, auctionId, isLive]);
 
