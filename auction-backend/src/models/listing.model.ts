@@ -45,7 +45,7 @@ export async function findPublicListings(pattern: string | null, categorySlug: s
         or player_name ilike ${pattern}
         or match ilike ${pattern})
       and (${categorySlug}::text is null or category_slug = ${categorySlug})
-    order by id
+    order by verified_at desc nulls last, id desc
   `;
 }
 
@@ -66,12 +66,12 @@ export async function findClubBySlug(slug: string) {
 }
 
 export async function findPublicListingsByClub(slug: string) {
-  return prisma.$queryRaw<ListingRow[]>`select * from public_listings where club_slug = ${slug} order by id`;
+  return prisma.$queryRaw<ListingRow[]>`select * from public_listings where club_slug = ${slug} order by verified_at desc nulls last, id desc`;
 }
 
 /** Verified listings that support this charity (charity page). */
 export async function findPublicListingsByCharity(charityId: number) {
-  return prisma.$queryRaw<ListingRow[]>`select * from public_listings where charity_id = ${charityId} order by id`;
+  return prisma.$queryRaw<ListingRow[]>`select * from public_listings where charity_id = ${charityId} order by verified_at desc nulls last, id desc`;
 }
 
 /** Data needed to open a live auction for a verified listing, or null if it has no auction data. */

@@ -6,7 +6,7 @@ import { CategoryFilter } from '@/components/CategoryFilter';
 import { ListingGrid } from '@/components/ListingGrid';
 import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
-import { useApi } from './api';
+import { useApi, useClubStatus } from './api';
 import type { Category, ListingSummary } from './types';
 
 /**
@@ -30,6 +30,10 @@ function CatalogueHome({ account }: { account: AccountNav }) {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState('');
+  const clubStatus = useClubStatus(
+    account.isLoggedIn && account.role === 'CLUB' ? account.token : undefined,
+    account.clubStatus
+  );
 
   // Wait for the user to stop typing before querying the backend.
   useEffect(() => {
@@ -101,11 +105,14 @@ function CatalogueHome({ account }: { account: AccountNav }) {
             <h1 className={styles.title}>Memorabilia</h1>
             <p className={styles.subtitle}>Verified sports memorabilia, with part of every sale going to charity.</p>
           </div>
-          {account.isLoggedIn && account.role === 'CLUB' && (
-            <Button asChild variant="solid" size="form">
-              <Link to="/listings/new">+ NEW AUCTION</Link>
-            </Button>
-          )}
+          {account.isLoggedIn &&
+            account.role === 'CLUB' &&
+            !clubStatus.loading &&
+            clubStatus.status === 'approved' && (
+              <Button asChild variant="solid" size="form">
+                <Link to="/listings/new">+ NEW AUCTION</Link>
+              </Button>
+            )}
         </div>
 
         <CategoryFilter categories={categories.data ?? []} activeCategory={category} onCategoryChange={setCategory} />
