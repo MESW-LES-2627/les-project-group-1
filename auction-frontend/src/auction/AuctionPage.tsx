@@ -36,14 +36,10 @@ interface AuctionPageProps {
   activeImage: number;
   onImageChange: (index: number) => void;
   now: number;
-  onChangeEmail: () => void;
-  onReset: () => void;
   onSignUpClick?: () => void;
   onLoginClick?: () => void;
   onLogout?: () => void;
   isLoggedIn?: boolean;
-  isResetting: boolean;
-  resetError: string;
 }
 
 //Main page view for the auction.
@@ -60,10 +56,6 @@ export function AuctionPage({
   activeImage,
   onImageChange,
   now,
-  onChangeEmail,
-  onReset,
-  isResetting,
-  resetError,
   onSignUpClick,
   onLoginClick,
   onLogout,
