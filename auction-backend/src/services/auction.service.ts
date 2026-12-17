@@ -432,7 +432,10 @@ export async function tickAuctions(io: Server, now = Date.now(), only?: string[]
         now - room.state.endTime < 10 * 60_000
       ) {
         const existing = await prisma.winner.findFirst({
-          where: { listingId: Number(auctionId) },
+          where: {
+            listingId: Number(auctionId),
+            endedAt: { gte: new Date(room.state.endTime) },
+          },
           select: { id: true },
         });
         if (!existing) {
