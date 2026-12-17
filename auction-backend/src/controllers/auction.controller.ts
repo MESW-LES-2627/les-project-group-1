@@ -56,12 +56,12 @@ export async function submitBid(req: Request, res: Response) {
     return res.status(403).json({ error: "Only buyers can place bids." });
   }
 
-  return withAuctionLock(auctionId, async () => {
-    const room = await getRoom(auctionId);
-    if (!room) {
-      return res.status(404).json({ error: "Auction not found." });
-    }
+  const room = await getRoom(auctionId);
+  if (!room) {
+    return res.status(404).json({ error: "Auction not found." });
+  }
 
+  return withAuctionLock(auctionId, async () => {
     const result = evaluateAndPlaceBid(room, amount, {
       name: bidderProfile.username,
       email: bidderProfile.email,
@@ -76,6 +76,8 @@ export async function submitBid(req: Request, res: Response) {
       await persistBid(auctionId, result.bid);
     } catch (err) {
       discardBid(room, result.bid);
+      const io: Server | undefined = req.app.get("io");
+      io?.to(roomName(auctionId)).emit("auction_state", room.state);
       console.error("Could not persist bid:", err);
       return res.status(500).json({ error: "Could not persist bid." });
     }

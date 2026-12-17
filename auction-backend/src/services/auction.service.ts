@@ -16,6 +16,22 @@ import { prisma } from "../config/prisma";
 const AUCTION_DURATION = 120_000; // 120 seconds
 export const DEMO_ID = "demo"; // sprint 0 prototype auction
 
+/**
+ * Minimum amount by which a new bid must exceed the current highest bid.
+ * Enforced strictly: a bid equal to currentBid + MIN_BID_INCREMENT is accepted,
+ * a bid of currentBid + MIN_BID_INCREMENT - 0.01 is rejected.
+ */
+export const MIN_BID_INCREMENT = 1;
+
+export interface AuctionBid {
+  bidder: string;
+  country?: string;
+  amount: number;
+  timestamp: number;
+  /** Stored so a failed persist can restore the previous winner's contact email. */
+  email: string;
+}
+
 export interface AuctionState {
   itemName: string;
   currentBid: number;
@@ -23,7 +39,7 @@ export interface AuctionState {
   endTime: number;
   isActive: boolean;
   bidCount: number;
-  bids: Array<{ bidder: string; country?: string; amount: number; timestamp: number }>;
+  bids: AuctionBid[];
   /** scheduled, active, completed or cancelled. Kept up to date by syncRoom. */
   status?: AuctionStatus;
   /** When the auction opens (ms), or null if it opens as soon as it is verified. */
@@ -38,10 +54,11 @@ export interface AuctionRoom {
   cancelledAt?: number | null;
   state: AuctionState;
   highestBidderEmail: string | null;
+  reconciled?: boolean;
 }
 
 export type PlaceBidResult =
-  | { ok: true; bid: AuctionState["bids"][number] }
+  | { ok: true; bid: AuctionBid }
   | { ok: false; status: number; error: string };
 
 const rooms = new Map<string, AuctionRoom>();
@@ -62,6 +79,7 @@ function createRoom(
     startsAt,
     cancelledAt,
     highestBidderEmail: null,
+    reconciled: false,
     state: {
       itemName,
       currentBid: startingPrice,
@@ -114,17 +132,21 @@ export function syncRoom(room: AuctionRoom, now = Date.now()): { previous: Aucti
 // Sprint 0 prototype auction
 rooms.set(DEMO_ID, createRoom("Velocity", 50, Date.now() + AUCTION_DURATION));
 
-/** Gets the room of an auction. Catalogue auctions are created from the database the first time they are opened. */
-export async function getRoom(auctionId: string): Promise<AuctionRoom | null> {
+/**
+ * Loads a catalogue auction from the database (or returns the cached room).
+ * Must NOT acquire the per-auction lock itself — callers that need serialisation
+ * (getRoom / place_bid / submitBid) take the lock around their own critical section.
+ */
+async function loadOrCreateRoom(auctionId: string): Promise<AuctionRoom | null> {
   const existing = rooms.get(auctionId);
   if (existing) return existing;
+
+  // Only numeric ids map to catalogue listings; the demo is seeded in memory at boot.
+  if (!/^\d+$/.test(auctionId)) return null;
 
   try {
     const listing = await findListingAuction(Number(auctionId));
     if (!listing) return null;
-
-    const created = rooms.get(auctionId);
-    if (created) return created;
 
     const room = createRoom(
       listing.title,
@@ -135,7 +157,7 @@ export async function getRoom(auctionId: string): Promise<AuctionRoom | null> {
       listing.cancelledAt ? listing.cancelledAt.getTime() : null
     );
     const bids = await findBidsByListingId(Number(auctionId));
-    room.state.bids = bids;
+    room.state.bids = bids.map((b) => ({ ...b, email: "" }));
     room.state.bidCount = bids.length;
     if (bids[0]) {
       room.state.currentBid = bids[0].amount;
@@ -147,6 +169,26 @@ export async function getRoom(auctionId: string): Promise<AuctionRoom | null> {
     console.error("Could not load auction:", err);
     return null;
   }
+}
+
+/**
+ * Gets the room of an auction. Catalogue auctions are created from the database
+ * the first time they are opened. Takes the per-auction lock only around the
+ * creation step, so callers already holding the lock must use `loadOrCreateRoom`
+ * (or a room they already have) instead — otherwise they deadlock.
+ */
+export async function getRoom(auctionId: string): Promise<AuctionRoom | null> {
+  const existing = rooms.get(auctionId);
+  if (existing) return existing;
+
+  if (!/^\d+$/.test(auctionId)) return null;
+
+  return withAuctionLock(auctionId, async () => {
+    // Re-check inside the lock: another caller may have created it while we waited
+    const again = rooms.get(auctionId);
+    if (again) return again;
+    return loadOrCreateRoom(auctionId);
+  });
 }
 
 /** Live values of an open auction, so catalogue cards match the auction page. */
@@ -192,6 +234,7 @@ export function resetRoom(room: AuctionRoom) {
   room.cancelledAt = null;
   room.state = createRoom(room.state.itemName, room.startingPrice, Date.now() + AUCTION_DURATION).state;
   room.highestBidderEmail = null;
+  room.reconciled = false;
 }
 
 /** Removes an auction room from memory (useful when listing status/dates change or in tests). */
@@ -199,24 +242,26 @@ export function evictRoom(auctionId: string) {
   rooms.delete(auctionId);
 }
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
 /** Validates auction status, timing, and bid amount rules, updating room state if accepted. */
 export function evaluateAndPlaceBid(
   room: AuctionRoom,
   amount: unknown,
   bidder: { name: string; email: string; country?: string },
+  now: number = Date.now(),
 ): PlaceBidResult {
-  const now = Date.now();
   const auction = room.state;
 
   // Listings an admin hasn't approved never accept bids
   if (room.status === "rejected") {
-    return { ok: false, status: 400, error: "Cannot place a bid on a cancelled auction." };
+    return { ok: false, status: 400, error: "Cannot place a bid on a rejected listing." };
   }
   if (room.status !== "verified") {
     return { ok: false, status: 400, error: "Cannot place a bid on a scheduled auction that has not started yet." };
   }
 
-  // Then the auction status, brought up to date with the clock
+  // Then the auction status, brought up to date with the same clock reading
   const { status } = syncRoom(room, now);
   if (status === "cancelled") {
     return { ok: false, status: 400, error: "Cannot place a bid on a cancelled auction." };
@@ -239,31 +284,41 @@ export function evaluateAndPlaceBid(
     return { ok: false, status: 400, error: "Bid amount must be a valid positive number." };
   }
 
-  // First bid must be >= startingPrice; subsequent bids must be strictly > currentBid
+  // Reject amounts with more than 2 decimal places, so stored and compared values match
+  const normalized = round2(amount);
+  if (normalized !== amount) {
+    return { ok: false, status: 400, error: "Bid amount can have at most 2 decimal places." };
+  }
+
+  // First bid must be >= startingPrice; subsequent bids must clear current + minimum increment
   if (auction.bidCount === 0 && !auction.highestBidder) {
-    if (amount < room.startingPrice) {
+    if (normalized < room.startingPrice) {
       return {
         ok: false,
         status: 400,
         error: `First bid must be at least the starting bid of ${room.startingPrice}.`,
       };
     }
-  } else if (amount <= auction.currentBid) {
-    return {
-      ok: false,
-      status: 400,
-      error: `Bid amount must be higher than the current highest bid of ${auction.currentBid}.`,
-    };
+  } else {
+    const minNext = round2(auction.currentBid + MIN_BID_INCREMENT);
+    if (normalized < minNext) {
+      return {
+        ok: false,
+        status: 400,
+        error: `Bid must be at least ${minNext} (current ${auction.currentBid} + minimum increment ${MIN_BID_INCREMENT}).`,
+      };
+    }
   }
 
-  const bid = {
+  const bid: AuctionBid = {
     bidder: bidder.name,
     country: bidder.country,
-    amount,
+    amount: normalized,
     timestamp: now,
+    email: bidder.email,
   };
 
-  auction.currentBid = amount;
+  auction.currentBid = normalized;
   auction.highestBidder = bidder.name;
   room.highestBidderEmail = bidder.email;
   auction.bidCount += 1;
@@ -277,34 +332,40 @@ export function placeBid(
   room: AuctionRoom,
   amount: number,
   bidder: { name: string; email: string; country?: string },
+  now: number = Date.now(),
 ): boolean {
-  return evaluateAndPlaceBid(room, amount, bidder).ok;
+  return evaluateAndPlaceBid(room, amount, bidder, now).ok;
 }
 
 /** Persists an accepted bid for catalogue auctions. The demo auction has no listing row. */
-export async function persistBid(auctionId: string, bid: AuctionState["bids"][number]) {
+export async function persistBid(auctionId: string, bid: AuctionBid) {
   if (auctionId === DEMO_ID || !/^\d+$/.test(auctionId)) return;
-  await createBid(Number(auctionId), bid);
+  // The email is not part of the Bid table; strip it before persisting
+  await createBid(Number(auctionId), {
+    bidder: bid.bidder,
+    country: bid.country,
+    amount: bid.amount,
+    timestamp: bid.timestamp,
+  });
 }
 
 /** Removes a bid when its database write fails, keeping the live room consistent. */
-export function discardBid(room: AuctionRoom, bid: AuctionState["bids"][number]) {
+export function discardBid(room: AuctionRoom, bid: AuctionBid) {
   const index = room.state.bids.indexOf(bid);
   if (index === -1) return;
-
   room.state.bids.splice(index, 1);
   room.state.bidCount -= 1;
   const latestBid = room.state.bids[0];
   room.state.currentBid = latestBid?.amount ?? room.startingPrice;
   room.state.highestBidder = latestBid?.bidder ?? null;
-  room.highestBidderEmail = null;
+  // Restore the previous winner's email (empty string for DB-loaded bids means unknown)
+  room.highestBidderEmail = latestBid?.email || null;
 }
 
-async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
+async function endAuction(io: Server, auctionId: string, room: AuctionRoom): Promise<boolean> {
   const auction = room.state;
   auction.isActive = false;
 
-  // Announce the result immediately — never blocked by Stripe or email.
   io.to(roomName(auctionId)).emit("auction_end", {
     winner: auction.highestBidder,
     winningBid: auction.currentBid,
@@ -341,11 +402,16 @@ async function endAuction(io: Server, auctionId: string, room: AuctionRoom) {
            <p>You have 48 hours to pay: the deadline is ${paymentDeadline.toUTCString()}.</p>`,
         ).catch((err) => console.error("Could not send email:", err));
       }
+      room.reconciled = true;
+      return true;
     } catch (err) {
       console.error("Could not save winner:", err);
+      return false;
     }
   } else {
     console.log(`Auction ${auctionId} ended with no bids.`);
+    room.reconciled = true;
+    return true;
   }
 }
 
@@ -357,13 +423,34 @@ export async function tickAuctions(io: Server, now = Date.now(), only?: string[]
   for (const [auctionId, room] of rooms) {
     if (only && !only.includes(auctionId)) continue;
 
-    // A completed room is never ended again.
-    if (room.state.status === "completed") continue;
+    if (room.state.status === "completed") {
+      if (
+        auctionId !== DEMO_ID &&
+        /^\d+$/.test(auctionId) &&
+        room.state.highestBidder &&
+        !room.reconciled &&
+        now - room.state.endTime < 10 * 60_000
+      ) {
+        const existing = await prisma.winner.findFirst({
+          where: { listingId: Number(auctionId) },
+          select: { id: true },
+        });
+        if (!existing) {
+          // Only mark as reconciled if endAuction succeeded; otherwise retry next tick
+          const ok = await endAuction(io, auctionId, room);
+          if (!ok) continue; // leave reconciled=false, retry next tick
+        }
+        room.reconciled = true;
+      }
+      continue;
+    }
 
     const wasActive = room.state.isActive;
     const { previous, status } = syncRoom(room, now);
 
-    if (wasActive && now >= room.state.endTime) {
+    // End whenever the auction was open and the end date is behind us, or the room just flipped
+    // to "completed" while still showing as active (e.g. after a restart).
+    if ((wasActive || room.state.isActive) && now >= room.state.endTime) {
       await endAuction(io, auctionId, room);
       io.to(roomName(auctionId)).emit("auction_state", room.state);
     } else if (previous === "scheduled" && status === "active") {
