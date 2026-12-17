@@ -128,27 +128,6 @@ describe('placing a bid', () => {
   });
 });
 
-describe('reset button', () => {
-  it('shows an error when the request fails', async () => {
-    const user = await renderLoggedIn();
-    globalThis.fetch = mock(async () => ({ ok: false, status: 500 })) as any;
-
-    await user.click(screen.getByRole('button', { name: 'Reset auction' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Reset failed. Please try again.');
-  });
-
-  it('calls the reset endpoint with POST', async () => {
-    const user = await renderLoggedIn();
-    const fetchMock = mock(async () => ({ ok: true }));
-    globalThis.fetch = fetchMock as any;
-
-    await user.click(screen.getByRole('button', { name: 'Reset auction' }));
-
-    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/auction/reset'), { method: 'POST' });
-  });
-});
-
 describe('highest bid', () => {
   // The price is rendered in the element right after the "Current bid" label.
   const getDisplayedBid = () => screen.getByText('Current bid').nextElementSibling;

@@ -35,8 +35,9 @@ const styles = {
   mobileLive:
     'inline-flex w-fit items-center gap-1.5 rounded-full border border-ink-line px-2.5 py-0.5 text-xs font-bold text-ink-strong no-underline',
   mobileLink: 'text-base font-semibold text-ink-strong no-underline',
-  mobileSignup:
-    'inline-flex w-fit rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground no-underline',
+  mobileActions: 'flex flex-col items-start gap-2 pt-1',
+  accountButton: 'max-tablet:hidden',
+  themeButton: 'max-tablet:hidden',
 };
 
 interface NavbarProps {
@@ -87,7 +88,7 @@ export function Navbar({ onSignUpClick, onLoginClick, isLoggedIn, onLogout, sear
       <div className={styles.account}>
         <button
           type="button"
-          className={styles.iconButton}
+          className={`${styles.iconButton} ${styles.themeButton}`}
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         >
@@ -95,20 +96,20 @@ export function Navbar({ onSignUpClick, onLoginClick, isLoggedIn, onLogout, sear
         </button>
         {!isLoggedIn && (
           <>
-            <Button variant="navbarPrimary" size="navbar" onClick={onSignUpClick}>
+            <Button variant="navbarPrimary" size="navbar" onClick={onSignUpClick} className={styles.accountButton}>
               <a href="#signup">SIGN UP</a>
             </Button>
-            <Button variant="navbarOutline" size="navbar" onClick={onLoginClick}>
+            <Button variant="navbarOutline" size="navbar" onClick={onLoginClick} className={styles.accountButton}>
               <a href="#login">LOGIN</a>
             </Button>
           </>
         )}
         {isLoggedIn && (
           <>
-            <Button variant="navbarPrimary" size="navbar">
+            <Button variant="navbarPrimary" size="navbar" className={styles.accountButton}>
               <Link to="/profile">PROFILE</Link>
             </Button>
-            <Button variant="navbarOutline" size="navbar" onClick={onLogout}>
+            <Button variant="navbarOutline" size="navbar" onClick={onLogout} className={styles.accountButton}>
               <a href="#logout">LOGOUT</a>
             </Button>
           </>
@@ -142,9 +143,44 @@ export function Navbar({ onSignUpClick, onLoginClick, isLoggedIn, onLogout, sear
               </a>
             )
           )}
-          <a className={styles.mobileSignup} href="#signup" onClick={closeMenu}>
-            SIGN UP
-          </a>
+          <div className={styles.mobileActions}>
+            {!isLoggedIn && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => { onSignUpClick?.(); closeMenu(); }}
+                  className="inline-flex w-fit rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground"
+                >
+                  SIGN UP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { onLoginClick?.(); closeMenu(); }}
+                  className="inline-flex w-fit rounded-full border border-border bg-transparent px-5 py-2 text-sm font-semibold text-ink-strong"
+                >
+                  LOGIN
+                </button>
+              </>
+            )}
+            {isLoggedIn && (
+              <>
+                <Link
+                  to="/profile"
+                  onClick={closeMenu}
+                  className="inline-flex w-fit rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground no-underline"
+                >
+                  PROFILE
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => { onLogout?.(); closeMenu(); }}
+                  className="inline-flex w-fit rounded-full border border-border bg-transparent px-5 py-2 text-sm font-semibold text-ink-strong"
+                >
+                  LOGOUT
+                </button>
+              </>
+            )}
+          </div>
         </div>
       )}
     </header>
