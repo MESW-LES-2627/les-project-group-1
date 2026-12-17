@@ -1,7 +1,6 @@
 import type { FormEventHandler } from 'react';
 import { Separator } from '@/components/ui/separator';
 import { AuctionItemHeading } from '@/components/AuctionItemHeading';
-import { BidderControls } from '@/components/BidderControls';
 import { BidPanel } from '@/components/BidPanel';
 import { CausesList } from '@/components/CausesList';
 import { LatestBids } from '@/components/LatestBids';
@@ -96,14 +95,6 @@ export function AuctionPage({
         </section>
 
         <div className={styles.media}>
-          <BidderControls
-            bidderId={myId}
-            onChangeEmail={onChangeEmail}
-            onReset={onReset}
-            isResetting={isResetting}
-            resetError={resetError}
-            className="max-tablet:order-3"
-          />
           <PlayerGallery
             itemName={auction.itemName}
             activeImage={activeImage}
