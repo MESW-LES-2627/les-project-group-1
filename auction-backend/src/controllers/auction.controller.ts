@@ -5,7 +5,7 @@ import { deleteBidsByListingId } from "../models/bid.model";
 import { prisma } from "../config/prisma";
 
 /**
-* Demo endpoint: restart an auction without redeploying.
+* Restart an auction without redeploying. The demo auction can be reset by anyone; a real one only by an admin.
 * Use ?auctionId=<id> for a catalogue auction; no parameter resets the prototype auction.
  */
 export async function reset(req: Request, res: Response) {
