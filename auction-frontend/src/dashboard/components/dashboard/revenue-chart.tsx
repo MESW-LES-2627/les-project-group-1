@@ -1,22 +1,13 @@
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/dashboard/components/ui/card.tsx"
+import type { RevenueMonth } from "@/dashboard/lib/stats-api"
 
-const data = [
-  { month: "Jan", revenue: 4200 },
-  { month: "Feb", revenue: 5100 },
-  { month: "Mar", revenue: 4800 },
-  { month: "Apr", revenue: 6300 },
-  { month: "May", revenue: 7200 },
-  { month: "Jun", revenue: 6900 },
-  { month: "Jul", revenue: 8400 },
-]
-
-export function RevenueChart() {
+export function RevenueChart({ data }: { data: RevenueMonth[] }) {
   return (
     <Card className="col-span-full lg:col-span-4">
       <CardHeader>
         <CardTitle>Revenue</CardTitle>
-        <CardDescription>Monthly revenue, sample data</CardDescription>
+        <CardDescription>Monthly revenue from completed sales, last 12 months</CardDescription>
       </CardHeader>
       <CardContent className="h-72">
         <ResponsiveContainer width="100%" height="100%">
