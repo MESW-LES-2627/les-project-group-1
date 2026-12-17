@@ -60,6 +60,7 @@ model Winner {
   shippingCountry    String? @map("shipping_country")
   listing         Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
 
+  @@index([listingId])
   @@index([status, paymentDeadline])
   @@map("winners")
 }
