@@ -9,12 +9,11 @@ import type { ProfileUser } from '../profile/api';
 import { formatEuro } from './utils';
 import { RegisterForm } from '../components/RegisterForm';
 import { LoginForm } from '../components/LoginForm';
-import { ForgotPassword } from '../components/ForgotPassword';   
+import { ForgotPassword } from '../components/ForgotPassword';
 import { ResetPassword } from '../components/ResetPassword';
 import { Button } from '../components/ui/button';
 import { API_URL } from '../lib/api';
 import { useSearchParams } from 'react-router-dom';
-
 
 // Register event listeners before connecting so the initial state is not missed.
 const socket = io(API_URL, { autoConnect: false });
@@ -40,11 +39,8 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
   const [activeImage, setActiveImage] = useState(0);
   const [localBids, setLocalBids] = useState<Bid[]>([]);
   const [error, setError] = useState('');
-  const [resetError, setResetError] = useState('');
-  const [isResetting, setIsResetting] = useState(false);
   const lastBidRef = useRef<number | null>(null);
   const [paymentUrl, setPaymentUrl] = useState('');
-  //const [] = useState('');
   const [email, setEmail] = useState(() => localStorage.getItem('bidderEmail') ?? '');
   const [username, setUsername] = useState(() => localStorage.getItem('bidderUsername') ?? '');
   const [country, setCountry] = useState(() => localStorage.getItem('bidderCountry') ?? '');
@@ -88,13 +84,11 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
     setLocalBids([]);
     setBidAmount('');
     setError('');
-    setResetError('');
     setActiveImage(0);
     lastBidRef.current = null;
   }, [auctionId]);
 
   useEffect(() => {
-
     if (!isLive) return;
 
     socket.on('auction_state', (state: AuctionState) => {
@@ -167,7 +161,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
   const handleBid = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if(!email){ // If email is not set, show the register form
+    if (!email) {
       setShowAuthChoice(true);
       return;
     }
@@ -207,7 +201,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
     event.preventDefault();
     const valueUsername = registerUsername.trim();
     const value = registerEmail.trim();
-    if (!valueUsername ||!value || !registerPassword) return;
+    if (!valueUsername || !value || !registerPassword) return;
 
     if (registerAccountType === 'CLUB' && (!registerClubName.trim() || !registerClubSlug.trim())) {
       setRegisterError('Club name and slug are required for club accounts.');
@@ -223,18 +217,18 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
       const response = await fetch(`${backendUrl}/api/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          username: valueUsername, 
-          email: value, 
-          password: registerPassword, 
-          country: registerCountry, 
+        body: JSON.stringify({
+          username: valueUsername,
+          email: value,
+          password: registerPassword,
+          country: registerCountry,
           accountType: registerAccountType,
           clubName: registerAccountType === 'CLUB' ? registerClubName.trim() : undefined,
-          clubSlug: registerAccountType === 'CLUB' ? registerClubSlug.trim() : undefined, 
+          clubSlug: registerAccountType === 'CLUB' ? registerClubSlug.trim() : undefined,
         }),
       });
 
-      const data = (await response.json()) as { error?: string; token?: string, user?: { role?: string; club?: { name?: string; slug?: string; status?: string } } };
+      const data = (await response.json()) as { error?: string; token?: string; user?: { role?: string; club?: { name?: string; slug?: string; status?: string } } };
 
       if (!response.ok) {
         throw new Error(data.error || 'Error registering user. Please try again.');
@@ -297,7 +291,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
         body: JSON.stringify({ email: valueEmail, password: loginPassword }),
       });
 
-      const data = (await response.json()) as { error?: string; token?: string; user?: { username: string; email: string, country?: string, role?: string; club?: { name?: string; slug?: string; status?: string } } };
+      const data = (await response.json()) as { error?: string; token?: string; user?: { username: string; email: string; country?: string; role?: string; club?: { name?: string; slug?: string; status?: string } } };
       if (!response.ok) throw new Error(data.error || 'Error logging in. Please try again.');
 
       if (data.token) {
@@ -305,14 +299,13 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
         setToken(data.token);
       }
 
-
       const loggedUsername = data.user?.username || '';
       localStorage.setItem('bidderEmail', data.user?.email || valueEmail);
       if (loggedUsername) {
         localStorage.setItem('bidderUsername', loggedUsername);
         setUsername(loggedUsername);
       }
-      
+
       const loggedCountry = data.user?.country || '';
       if (loggedCountry) {
         localStorage.setItem('bidderCountry', loggedCountry);
@@ -333,7 +326,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
           setClubStatus(data.user.club.status);
         }
       }
-      
+
       setEmail(data.user?.email || valueEmail);
       setShowLoginForm(false);
       setAuthView(null);
@@ -345,33 +338,18 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
     }
   };
 
-  const handleReset = async () => {
-    setIsResetting(true);
-    setResetError('');
-    try {
-      const backendUrl = API_URL;
-      const response = await fetch(`${backendUrl}/api/auction/reset?auctionId=${encodeURIComponent(auctionId)}`, { method: 'POST' },);
-      if (!response.ok) throw new Error(`Reset failed with status ${response.status}`);
-    } catch {
-      setResetError('Reset failed. Please try again.');
-    } finally {
-      setIsResetting(false);
-    }
-  };
-
   // Logout handler
-  const handleLogout =  async () => {
+  const handleLogout = async () => {
     try {
       const backendUrl = API_URL;
       const response = await fetch(`${backendUrl}/api/auth/logout`, {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
-      }); // Call the logout endpoint
+      });
       if (!response.ok) throw new Error(`Logout failed with status ${response.status}`);
     } catch (err: any) {
       console.error('Error logging out:', err.message);
     } finally {
-      // Clear user data and local storage on logout
       setEmail('');
       setUsername('');
       localStorage.removeItem('bidderEmail');
@@ -401,7 +379,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
     setCountry(user.country);
   };
 
-    // Account actions for the navigation bar (also used by the catalogue pages)
+  // Account actions for the navigation bar (also used by the catalogue pages)
   const account: AccountNav = {
     isLoggedIn: Boolean(email),
     email,
@@ -432,7 +410,6 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
     },
   };
 
-  //Reset Passowrd
   // Reset Password
   if (resetTokenParam) {
     return (
@@ -456,7 +433,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
     );
   }
 
-  //Login vs Register choice 
+  // Login vs Register choice
   if (showAuthChoice) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-chalk px-4 py-12">
@@ -506,7 +483,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
     );
   }
 
-  //Register form
+  // Register form
   if (showRegisterForm || authView === 'register') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-chalk px-4 py-12">
@@ -581,7 +558,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
     );
   }
 
-  //Forgot Password 
+  // Forgot Password
   if (showForgotPassword) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-chalk px-4 py-12">
@@ -617,10 +594,6 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
         activeImage={activeImage}
         onImageChange={setActiveImage}
         now={now}
-        onChangeEmail={() => {setEmail(''); setUsername(''); setCountry(''); setToken(''); setRole(''); localStorage.removeItem('bidderEmail'); localStorage.removeItem('bidderUsername'); localStorage.removeItem('bidderCountry'); localStorage.removeItem('bidderToken'); localStorage.removeItem('bidderRole'); localStorage.removeItem('bidderClubName'); localStorage.removeItem('bidderClubSlug'); localStorage.removeItem('bidderClubStatus'); setClubStatus(''); setShowAuthChoice(true);}}
-        onReset={handleReset}
-        isResetting={isResetting}
-        resetError={resetError}
         onSignUpClick={account.onSignUpClick}
         onLoginClick={account.onLoginClick}
         isLoggedIn={account.isLoggedIn}
@@ -629,6 +602,6 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
       {children}
     </>
   );
-  }
+}
 
-  export default AuctionApp;
+export default AuctionApp;
