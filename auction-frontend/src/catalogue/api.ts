@@ -40,3 +40,40 @@ export function useApi<T>(path: string): ApiState<T> {
 
   return state;
 }
+
+// The logged-in club's approval status, fetched fresh from the API when a club is logged in.
+// A missing status in an unexpected response falls back to the stored one (or "approved") so the
+// backend remains the source of truth for permissions.
+export function useClubStatus(token: string | undefined, fallback?: string) {
+  const [state, setState] = useState<{ status: string | undefined; loading: boolean }>({
+    status: fallback,
+    loading: Boolean(token),
+  });
+
+  useEffect(() => {
+    if (!token) {
+      setState({ status: fallback, loading: false });
+      return;
+    }
+
+    const controller = new AbortController();
+    setState((previous) => ({ ...previous, loading: true }));
+
+    fetch(`${API_URL}/api/clubs/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { status?: string } | null) => {
+        setState({ status: data?.status ?? fallback ?? 'approved', loading: false });
+      })
+      .catch((error: Error) => {
+        if (error.name === 'AbortError') return;
+        setState({ status: fallback ?? 'approved', loading: false });
+      });
+
+    return () => controller.abort();
+  }, [token, fallback]);
+
+  return state;
+}

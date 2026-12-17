@@ -21,16 +21,24 @@ const originalFetch = globalThis.fetch;
 let posts: { url: string; init: RequestInit }[] = [];
 // What POST /api/clubs/me/listings answers in the current test
 let createResponse: { status: number; body: unknown } = { status: 201, body: { id: 1 } };
+let clubResponse: { status: number; body: unknown } | null = null;
 
 beforeEach(() => {
   posts = [];
   createResponse = { status: 201, body: { id: 1 } };
+  clubResponse = null;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (init?.method === 'POST') {
       posts.push({ url, init });
       return new Response(JSON.stringify(createResponse.body), {
         status: createResponse.status,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (url.endsWith('/api/clubs/me') && clubResponse) {
+      return new Response(JSON.stringify(clubResponse.body), {
+        status: clubResponse.status,
         headers: { 'Content-Type': 'application/json' },
       });
     }
@@ -94,6 +102,15 @@ describe('NewListingView: who sees the form', () => {
     renderWithRouter(<NewListingView account={makeAccount({ role: 'BUYER' })} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Only club accounts can create auctions.');
+    expect(screen.queryByLabelText('Title *')).toBeNull();
+  });
+
+  it('shows an unapproved club a waiting-for-approval message instead of the form', async () => {
+    clubResponse = { status: 200, body: { name: 'New Club', status: 'pending' } };
+    renderWithRouter(<NewListingView account={makeAccount()} />);
+
+    expect(await screen.findByText('Your club is waiting for approval')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('once your club is approved');
     expect(screen.queryByLabelText('Title *')).toBeNull();
   });
 

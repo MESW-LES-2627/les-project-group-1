@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import AuctionApp from '@/auction/AuctionApp';
 import type { AccountNav } from '@/auction/types';
-import { useApi } from '@/catalogue/api';
+import { useApi, useClubStatus } from '@/catalogue/api';
 import type { Category } from '@/catalogue/types';
 import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
@@ -495,6 +495,7 @@ function NewListingForm({ token }: { token: string }) {
 
 export function NewListingView({ account }: { account: AccountNav }) {
   const isClub = account.role === 'CLUB';
+  const clubStatus = useClubStatus(account.isLoggedIn && isClub ? account.token : undefined, account.clubStatus);
 
   return (
     <>
@@ -512,6 +513,15 @@ export function NewListingView({ account }: { account: AccountNav }) {
           </div>
         ) : !isClub ? (
           <p role="alert" className="font-bold text-danger">Only club accounts can create auctions.</p>
+        ) : clubStatus.loading ? (
+          <p className="font-medium text-slate">Loading…</p>
+        ) : clubStatus.status !== 'approved' ? (
+          <div role="status" className="space-y-2 rounded-[22px] border-2 border-ink-strong p-8 max-mobile:p-5">
+            <p className="text-xl font-black text-ink-strong uppercase">Your club is waiting for approval</p>
+            <p className="font-semibold text-slate">
+              An administrator has not approved your club yet. You can create auctions once your club is approved.
+            </p>
+          </div>
         ) : (
           <NewListingForm token={account.token} />
         )}

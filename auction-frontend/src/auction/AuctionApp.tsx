@@ -50,6 +50,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
   const [country, setCountry] = useState(() => localStorage.getItem('bidderCountry') ?? '');
   const [token, setToken] = useState(() => localStorage.getItem('bidderToken') ?? '');
   const [role, setRole] = useState(() => localStorage.getItem('bidderRole') ?? '');
+  const [clubStatus, setClubStatus] = useState(() => localStorage.getItem('bidderClubStatus') ?? '');
 
   //Register
   const [showRegisterForm, setShowRegisterForm] = useState(false);
@@ -79,6 +80,18 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const resetTokenParam = searchParams.get('token');
+
+  useEffect(() => {
+    setAuction(null);
+    setWinnerData(null);
+    setPaymentUrl('');
+    setLocalBids([]);
+    setBidAmount('');
+    setError('');
+    setResetError('');
+    setActiveImage(0);
+    lastBidRef.current = null;
+  }, [auctionId]);
 
   useEffect(() => {
 
@@ -138,7 +151,8 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
       socket.off('connect', onConnect);
       socket.off('connect_error', onError);
       socket.off('payment_link');
-      //socket.disconnect();
+      // Disconnect so the next connection authenticates with the current auctionId.
+      socket.disconnect();
     };
   }, [email, username, token, auctionId, isLive]);
 
@@ -220,7 +234,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
         }),
       });
 
-      const data = (await response.json()) as { error?: string; token?: string, user?: { role?: string; club?: { name?: string; slug?: string } } };
+      const data = (await response.json()) as { error?: string; token?: string, user?: { role?: string; club?: { name?: string; slug?: string; status?: string } } };
 
       if (!response.ok) {
         throw new Error(data.error || 'Error registering user. Please try again.');
@@ -242,6 +256,9 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
         if (registerAccountType === 'CLUB') {
           localStorage.setItem('bidderClubName', data.user?.club?.name || registerClubName.trim());
           localStorage.setItem('bidderClubSlug', data.user?.club?.slug || registerClubSlug.trim());
+          const status = data.user?.club?.status || 'pending';
+          localStorage.setItem('bidderClubStatus', status);
+          setClubStatus(status);
         }
         setUsername(valueUsername);
         setCountry(registerCountry);
@@ -280,7 +297,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
         body: JSON.stringify({ email: valueEmail, password: loginPassword }),
       });
 
-      const data = (await response.json()) as { error?: string; token?: string; user?: { username: string; email: string, country?: string, role?: string; club?: { name?: string; slug?: string } } };
+      const data = (await response.json()) as { error?: string; token?: string; user?: { username: string; email: string, country?: string, role?: string; club?: { name?: string; slug?: string; status?: string } } };
       if (!response.ok) throw new Error(data.error || 'Error logging in. Please try again.');
 
       if (data.token) {
@@ -311,6 +328,10 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
       if (data.user?.club) {
         if (data.user.club.name) localStorage.setItem('bidderClubName', data.user.club.name);
         if (data.user.club.slug) localStorage.setItem('bidderClubSlug', data.user.club.slug);
+        if (data.user.club.status) {
+          localStorage.setItem('bidderClubStatus', data.user.club.status);
+          setClubStatus(data.user.club.status);
+        }
       }
       
       setEmail(data.user?.email || valueEmail);
@@ -359,10 +380,12 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
       localStorage.removeItem('bidderToken');
       localStorage.removeItem('bidderClubName');
       localStorage.removeItem('bidderClubSlug');
+      localStorage.removeItem('bidderClubStatus');
       localStorage.removeItem('bidderRole');
       setCountry('');
       setToken('');
       setRole('');
+      setClubStatus('');
       setShowAuthChoice(true);
     }
   };
@@ -386,6 +409,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
     country,
     token,
     role,
+    clubStatus,
     onProfileSaved: handleProfileSaved,
     onLogout: handleLogout,
     onSignUpClick: () => {
@@ -593,7 +617,7 @@ function AuctionApp({ auctionId = 'demo', children, renderPage }: AuctionAppProp
         activeImage={activeImage}
         onImageChange={setActiveImage}
         now={now}
-        onChangeEmail={() => {setEmail(''); setUsername(''); setCountry(''); setToken(''); setRole(''); localStorage.removeItem('bidderEmail'); localStorage.removeItem('bidderUsername'); localStorage.removeItem('bidderCountry'); localStorage.removeItem('bidderToken'); localStorage.removeItem('bidderRole'); localStorage.removeItem('bidderClubName'); localStorage.removeItem('bidderClubSlug'); setShowAuthChoice(true);}}
+        onChangeEmail={() => {setEmail(''); setUsername(''); setCountry(''); setToken(''); setRole(''); localStorage.removeItem('bidderEmail'); localStorage.removeItem('bidderUsername'); localStorage.removeItem('bidderCountry'); localStorage.removeItem('bidderToken'); localStorage.removeItem('bidderRole'); localStorage.removeItem('bidderClubName'); localStorage.removeItem('bidderClubSlug'); localStorage.removeItem('bidderClubStatus'); setClubStatus(''); setShowAuthChoice(true);}}
         onReset={handleReset}
         isResetting={isResetting}
         resetError={resetError}
