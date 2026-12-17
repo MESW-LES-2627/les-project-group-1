@@ -1,5 +1,18 @@
 import { describe, expect, test } from 'bun:test';
-import { byStartDate, formatTimeLeft, formatDonation, isLiveAuction, isUpcomingAuction, shortId } from '../src/auction/utils';
+import {
+  byStartDate,
+  flagEmoji,
+  formatDate,
+  formatDay,
+  formatDonation,
+  formatEuro,
+  formatEuroSuffix,
+  formatTimeLeft,
+  isLiveAuction,
+  isUpcomingAuction,
+  orderStatusLabel,
+  shortId,
+} from '../src/auction/utils';
 import type { ListingSummary } from '../src/catalogue/types';
 
 // This test suite verifies the utility functions used in the auction frontend.
@@ -93,5 +106,36 @@ describe('isLiveAuction and isUpcomingAuction', () => {
     const later = auction({ id: 2, auctionStartsAt: new Date(START + DAY).toISOString() });
     const sooner = auction({ id: 1 });
     expect([later, sooner].sort(byStartDate).map((listing) => listing.id)).toEqual([1, 2]);
+  });
+});
+
+describe('currency, date, status, and flag helpers', () => {
+  test('formatEuro and formatEuroSuffix format numbers in de-DE locale', () => {
+    expect(formatEuro(50)).toBe('€50');
+    expect(formatEuro(1250)).toBe('€1.250');
+    expect(formatEuroSuffix(50)).toBe('50 €');
+    expect(formatEuroSuffix(1250)).toBe('1.250 €');
+  });
+
+  test('formatDay formats ISO dates and handles null', () => {
+    expect(formatDay(null)).toBe('');
+    expect(formatDay('2026-11-05T12:00:00Z')).toBe('05 Nov 2026');
+  });
+
+  test('orderStatusLabel maps paid and pending statuses', () => {
+    expect(orderStatusLabel('paid')).toBe('Paid');
+    expect(orderStatusLabel('pending_payment')).toBe('Awaiting payment');
+  });
+
+  test('formatDate formats timestamp with month, day, and padded time', () => {
+    const ts = new Date(2026, 0, 5, 9, 4, 7).getTime();
+    expect(formatDate(ts)).toBe('JAN 5, 09:04:07');
+  });
+
+  test('flagEmoji converts 2-letter codes and falls back to white flag', () => {
+    expect(flagEmoji('pt')).toBe('🇵🇹');
+    expect(flagEmoji('GB')).toBe('🇬🇧');
+    expect(flagEmoji(undefined)).toBe('🏳️');
+    expect(flagEmoji('PRT')).toBe('🏳️');
   });
 });

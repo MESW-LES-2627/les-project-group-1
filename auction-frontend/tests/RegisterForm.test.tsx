@@ -51,4 +51,65 @@ describe("RegisterForm account type", () => {
     expect(panel.className).toContain("bg-surface")
     expect(panel.className).not.toContain("bg-gray-50")
   })
+
+  it("displays error, success status, and disables submit while loading", () => {
+    render(
+      registerForm({
+        loading: true,
+        error: "Email already exists",
+        successMessage: "Account created!",
+      })
+    )
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Email already exists")
+    expect(screen.getByRole("status")).toHaveTextContent("Account created!")
+    expect(screen.getByRole("button", { name: "CREATING ACCOUNT..." })).toBeDisabled()
+  })
+
+  it("updates form fields, selects country, and submits", async () => {
+    const user = userEvent.setup()
+    const onUsernameChange = mock()
+    const onEmailChange = mock()
+    const onPasswordChange = mock()
+    const onCountryChange = mock()
+    const onClubNameChange = mock()
+    const onClubSlugChange = mock()
+    const onSubmit = mock((e) => e.preventDefault())
+
+    render(
+      registerForm({
+        accountType: "CLUB",
+        username: "clubuser",
+        email: "club@feup.pt",
+        password: "password123",
+        country: "PT",
+        clubName: "FC Porto",
+        clubSlug: "fc-porto",
+        onUsernameChange,
+        onEmailChange,
+        onPasswordChange,
+        onCountryChange,
+        onClubNameChange,
+        onClubSlugChange,
+        onSubmit,
+      })
+    )
+
+    await user.type(screen.getByLabelText("Username"), "1")
+    await user.type(screen.getByLabelText("Email"), "m")
+    await user.type(screen.getByLabelText("Password (min 8 characters)"), "z")
+    await user.selectOptions(screen.getByLabelText("Country"), "ES")
+    await user.type(screen.getByLabelText("Club Name"), "x")
+    await user.type(screen.getByLabelText("Club Slug (URL identifier)"), "y")
+
+    expect(onUsernameChange).toHaveBeenCalled()
+    expect(onEmailChange).toHaveBeenCalled()
+    expect(onPasswordChange).toHaveBeenCalled()
+    expect(onCountryChange).toHaveBeenCalledWith("ES")
+    expect(onClubNameChange).toHaveBeenCalled()
+    expect(onClubSlugChange).toHaveBeenCalled()
+
+    await user.click(screen.getByRole("button", { name: "CREATE ACCOUNT" }))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
 })
