@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
+import type { AddressInfo } from "node:net";
 import { httpServer } from "../src/app";
 import { prisma } from "../src/config/prisma";
 
 const PORT = 3003;
-const BASE_URL = `http://localhost:${PORT}`;
+// Set in beforeAll: another test file may have already started the server on a different port.
+let BASE_URL = "";
 
 let aliceToken = "";
 let bobToken = "";
@@ -18,6 +20,7 @@ beforeAll(async () => {
   if (!httpServer.listening) {
     await new Promise<void>((resolve) => httpServer.listen(PORT, resolve));
   }
+  BASE_URL = `http://127.0.0.1:${(httpServer.address() as AddressInfo).port}`;
 
   // Clean up test records
   await prisma.bid.deleteMany({ where: { bidder: { in: ["alice_bidder", "bob_bidder"] } } });
