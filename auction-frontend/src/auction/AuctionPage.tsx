@@ -1,7 +1,6 @@
 import type { FormEventHandler } from 'react';
 import { Separator } from '@/components/ui/separator';
 import { AuctionItemHeading } from '@/components/AuctionItemHeading';
-import { BidderControls } from '@/components/BidderControls';
 import { BidPanel } from '@/components/BidPanel';
 import { CausesList } from '@/components/CausesList';
 import { LatestBids } from '@/components/LatestBids';
@@ -37,14 +36,10 @@ interface AuctionPageProps {
   activeImage: number;
   onImageChange: (index: number) => void;
   now: number;
-  onChangeEmail: () => void;
-  onReset: () => void;
   onSignUpClick?: () => void;
   onLoginClick?: () => void;
   onLogout?: () => void;
   isLoggedIn?: boolean;
-  isResetting: boolean;
-  resetError: string;
 }
 
 //Main page view for the auction.
@@ -61,10 +56,6 @@ export function AuctionPage({
   activeImage,
   onImageChange,
   now,
-  onChangeEmail,
-  onReset,
-  isResetting,
-  resetError,
   onSignUpClick,
   onLoginClick,
   onLogout,
@@ -96,14 +87,6 @@ export function AuctionPage({
         </section>
 
         <div className={styles.media}>
-          <BidderControls
-            bidderId={myId}
-            onChangeEmail={onChangeEmail}
-            onReset={onReset}
-            isResetting={isResetting}
-            resetError={resetError}
-            className="max-tablet:order-3"
-          />
           <PlayerGallery
             itemName={auction.itemName}
             activeImage={activeImage}

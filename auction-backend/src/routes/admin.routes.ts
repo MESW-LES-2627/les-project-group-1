@@ -2,12 +2,15 @@ import { Router } from "express";
 import { requireAuth, requireRole } from "../middlewares/auth";
 import * as admin from "../controllers/admin.controller";
 import * as charity from "../controllers/charitableOrganization.controller";
+import * as stats from "../controllers/stats.controller";
 import {getAllListings} from "../controllers/admin.controller";
 
 const router = Router();
 
 router.use(requireAuth, requireRole("ADMIN"));
 
+router.get("/stats", stats.getOverview);
+router.get("/analytics", stats.getAnalytics);
 router.get("/users", admin.listUsers);
 router.post("/users", admin.createUser);
 router.get("/users/:id", admin.getUser);
