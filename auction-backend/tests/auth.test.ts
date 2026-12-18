@@ -2,14 +2,16 @@ import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { httpServer } from "../src/app";
 import { prisma } from "../src/config/prisma";
 
-const PORT = 3001; // diffent port for testing to avoid conflicts with the main server
-const BASE_URL = `http://localhost:${PORT}`;
+let BASE_URL = "";
 
 // Clean up the users table before and after tests
 beforeAll(async () => {
   if (!httpServer.listening) {
-    httpServer.listen(PORT);
+    await new Promise<void>((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
   }
+  const address = httpServer.address();
+  const port = typeof address === "object" && address ? address.port : 3001;
+  BASE_URL = `http://127.0.0.1:${port}`;
   await prisma.order.deleteMany();
   await prisma.winner.deleteMany();
   await prisma.bid.deleteMany();
