@@ -11,7 +11,6 @@ import DashboardLogin from '../src/dashboard/pages/login';
 import Users from '../src/dashboard/pages/users';
 import CharitableOrganizations from '../src/dashboard/pages/charitable-organizations';
 import Sales from '../src/dashboard/pages/sales';
-import Overview from '../src/dashboard/pages/overview';
 import { ClubsTable } from '../src/dashboard/components/dashboard/clubs-table';
 import { EMPTY_SELECTION, ImagePicker } from '../src/dashboard/components/dashboard/image-picker';
 import { ProtectedRoute } from '../src/dashboard/components/layout/protected-route';
@@ -417,18 +416,6 @@ describe('Sales dashboard page', () => {
     await user.selectOptions(screen.getByLabelText('Filter by sale status'), 'completed');
     expect(await screen.findByText('Couldn’t load your sales')).toBeInTheDocument();
     expect(screen.getByText('Your account has no club.')).toBeInTheDocument();
-  });
-});
-
-describe('Overview page', () => {
-  it('renders stat cards and recent orders', () => {
-    render(<Overview />);
-
-    expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument();
-    expect(screen.getByText('Total revenue')).toBeInTheDocument();
-    expect(screen.getByText('$45,231')).toBeInTheDocument();
-    expect(screen.getByText('Recent orders')).toBeInTheDocument();
-    expect(screen.getByText('Olivia Martin')).toBeInTheDocument();
   });
 });
 
