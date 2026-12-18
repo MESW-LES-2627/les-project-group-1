@@ -16,6 +16,7 @@ import MyListings from "@/dashboard/pages/my-listings.tsx";
 import ClubProfilePage from "@/dashboard/pages/club-profile.tsx";
 import Sales from "@/dashboard/pages/sales.tsx";
 import AdminListings from "@/dashboard/pages/admin-listings.tsx";
+import Analytics from "@/dashboard/pages/analytics.tsx";
 const queryClient = new QueryClient();
 
 // /dashboard: admins see the overview, clubs go straight to their listings
@@ -54,7 +55,7 @@ export default function DashboardRoutes() {
                                 <Route path="users" element={<Users />} />
                                 <Route path="clubs" element={<Clubs />} />
                                 <Route path="charitable-organizations" element={<CharitableOrganizations />} />
-                                <Route path="analytics" element={<Placeholder title="Analytics" />} />
+                                <Route path="analytics" element={<Analytics />} />
                                 <Route path="settings" element={<Placeholder title="Settings" />} />
 
                             </Route>

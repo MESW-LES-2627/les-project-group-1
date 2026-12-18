@@ -72,6 +72,8 @@ export interface AccountNav {
   country: string;
   token: string;
   role?: string;
+  /** Approval status of the logged-in club (pending, approved or rejected). */
+  clubStatus?: string;
   onProfileSaved: (user: ProfileUser) => void;
   onSignUpClick: () => void;
   onLoginClick: () => void;

@@ -209,3 +209,14 @@ The tests also run automatically in CI on every push and pull request to `develo
 - [Retrospective](docs/iterations/2/retrospective.md)
 - [CLAIM](docs/iterations/2/CLAIM.md)
 
+### Iteration 3
+
+- [AI log](docs/iterations/3/AI-log.md)
+- [Retrospective](docs/iterations/3/retrospective.md)
+- [CLAIM](docs/iterations/3/CLAIM.md)
+
+### Iteration 4
+
+- [AI log](docs/iterations/4/AI-log.md)
+- [Retrospective](docs/iterations/4/retrospective.md)
+- [CLAIM](docs/iterations/4/CLAIM.md)

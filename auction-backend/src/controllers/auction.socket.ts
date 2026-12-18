@@ -135,6 +135,7 @@ export function registerAuctionSocket(io: Server) {
           io.to(roomName(auctionId)).emit("auction_state", room.state);
         } catch (err) {
           discardBid(room, result.bid);
+          io.to(roomName(auctionId)).emit("auction_state", room.state);
           socket.emit("bid_error", "Could not persist bid.");
           console.error("Could not persist bid:", err);
         }
