@@ -16,7 +16,7 @@ let unbidListingId = 0;
 
 beforeAll(async () => {
   if (!httpServer.listening) {
-    httpServer.listen(PORT);
+    await new Promise<void>((resolve) => httpServer.listen(PORT, resolve));
   }
 
   // Clean up test records
