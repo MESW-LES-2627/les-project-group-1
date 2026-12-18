@@ -13,6 +13,7 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 |---|---|---|---|---|
 | 2026-12-10 | Claude | Get help with the page that shows the auctions of each charity (#157) | Suggestions for the page and the clickable cards, reusing the catalogue card | Adopted. We decided to also show the amount raised, and checked it in the browser |
 | 2026-12-15 | Claude | Get help with the "Coming soon" page (#158) | Suggestions based on the "Now live" page, with the soonest auctions first | Adopted. We decided to put it in place of the static "Sports" page, and checked it in the browser |
+| 2026-12-18 | Deepseek | Review the UI changes from this iteration | A summary comment listing the UI commits since Iteration 3, related to issue #108. | Adopted. Comment posted on #108 |
 
 
 ## Architecture and data
@@ -25,6 +26,9 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 
 | Date | Tool | Why we used it | What AI produced | What we decided |
 |---|---|---|---|---|
+| 2026-12-15 | Deepseek | Order the public catalogue and restrict new listings to approved clubs (#160) | Catalogue query ordering, a club status hook and hiding the "+ New auction" button for unapproved clubs | Adopted. Reviewed and covered by frontend and backend tests |
+| 2026-12-16 | Deepseek | Fix auction details staying stale until the page was refreshed | Sync auction details from live updates instead of only the initial payload | Adopted. Verified the fix in the browser and with tests |
+| 2026-12-17 | Deepseek | Wire the admin dashboard to real data (#169) | Stats endpoints and queries, React Query hooks, and updated overview and analytics pages with loading and error-with-retry states | Adopted. Covered by admin stats and dashboard tests |
 
 
 ## Debugging
@@ -44,6 +48,7 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 | 2026-12-17 | Claude | Test the club and admin journeys (#107) | End-to-end tests for clubs (listing to sale) and admins (verify listings, manage users and charities) | Adopted. Tests pass, CI green |
 | 2026-12-17 | Claude | Check role-based access | Tests checking every route for anonymous, buyer, club and admin users | Adopted. Tests pass, CI green |
 | 2026-12-17 | Gemini | Check and write missing tests | produced missing tests for back-end (#166) and front-end(#168)  | Adopted after fixing small bugs manually and tests pass. |
+| 2026-12-17 | Deepseek | Test the admin stats endpoints and dashboard (#169) | Backend `admin-stats` tests and frontend dashboard tests for the new real-data views | Adopted. Reviewed and ran them with `bun test` |
 
 
 ## Critical reasoning
