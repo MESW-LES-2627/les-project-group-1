@@ -13,6 +13,7 @@ Adopted output was reviewed by at least one team member and checked with tests, 
 |---|---|---|---|---|
 | 2026-12-17 | Claude | Test the club and admin journeys (#107) | End-to-end tests for clubs (listing to sale) and admins (verify listings, manage users and charities) | Adopted. Tests pass, CI green |
 | 2026-12-17 | Claude | Check role-based access | Tests checking every route for anonymous, buyer, club and admin users | Adopted. Tests pass, CI green |
+| 2026-12-17 | Gemini | Check and write missing tests | produced missing tests for back-end (#166) and front-end(#168)  | Adopted after fixing small bugs manually and tests pass. |
 
 ## Debugging
 
